@@ -1,0 +1,6 @@
+{
+  "name": "Gorkha Model AI Quiz Generator",
+  "description": "Smart bilingual AI quiz generator built for Gorkha Model Secondary School's exhibition in Gorkha, Nepal — featuring dynamic Gemini AI questions, offline 60+ question bank, live quiz mode, Chart.js analytics, PDF reports, Text-to-Speech, and Exhibition Demo Mode.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

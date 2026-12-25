@@ -1,0 +1,290 @@
+/**
+ * @license
+ * SPDX-License-Identifier: Apache-2.0
+ */
+
+import { useEffect, useState } from 'react';
+import {
+  ActiveQuizSession,
+  LeaderboardEntry,
+  PageRoute,
+  QuizConfig,
+  QuizResultRecord,
+  UiLanguage,
+} from './types/quiz';
+import { getDemoQuizConfig } from './data/questionBank';
+import { generateQuiz } from './services/quizService';
+import {
+  clearAllHistory,
+  clearLeaderboard,
+  deleteHistoryItem,
+  loadHistory,
+  loadLeaderboard,
+  loadTheme,
+  loadUiLanguage,
+  saveResultToHistory,
+  saveTheme,
+  saveUiLanguage,
+} from './utils/storage';
+import { ambientMusic } from './utils/audio';
+import { Navbar } from './components/Navbar';
+import { Footer } from './components/Footer';
+import { QrModal } from './components/QrModal';
+import { GuidedTourModal } from './components/GuidedTourModal';
+import { HomePage } from './pages/HomePage';
+import { GeneratorPage } from './pages/GeneratorPage';
+import { QuizPage } from './pages/QuizPage';
+import { ResultsPage } from './pages/ResultsPage';
+import { HistoryPage } from './pages/HistoryPage';
+import { LeaderboardPage } from './pages/LeaderboardPage';
+import { AboutPage } from './pages/AboutPage';
+
+function formatNepalTime(): string {
+  try {
+    return new Intl.DateTimeFormat('en-US', {
+      timeZone: 'Asia/Kathmandu',
+      hour: '2-digit',
+      minute: '2-digit',
+      second: '2-digit',
+      hour12: true,
+    }).format(new Date());
+  } catch {
+    return '--:--:--';
+  }
+}
+
+export default function App() {
+  const [currentPage, setCurrentPage] = useState<PageRoute>('home');
+  const [theme, setTheme] = useState<'light' | 'dark'>(() => loadTheme());
+  const [uiLang, setUiLang] = useState<UiLanguage>(() => loadUiLanguage());
+  const [nepalTime, setNepalTime] = useState<string>(() => formatNepalTime());
+  const [musicPlaying, setMusicPlaying] = useState(false);
+
+  const [qrOpen, setQrOpen] = useState(false);
+  const [tourOpen, setTourOpen] = useState(false);
+  const [isGenerating, setIsGenerating] = useState(false);
+
+  const [activeSession, setActiveSession] = useState<ActiveQuizSession | null>(null);
+  const [latestResult, setLatestResult] = useState<QuizResultRecord | null>(null);
+  const [history, setHistory] = useState<QuizResultRecord[]>(() => loadHistory());
+  const [leaderboard, setLeaderboard] = useState<LeaderboardEntry[]>(() => loadLeaderboard());
+
+  // Sync Tailwind v4 .dark class on <html>
+  useEffect(() => {
+    const root = document.documentElement;
+    if (theme === 'dark') {
+      root.classList.add('dark');
+    } else {
+      root.classList.remove('dark');
+    }
+    saveTheme(theme);
+  }, [theme]);
+
+  // Persist language choice
+  useEffect(() => {
+    saveUiLanguage(uiLang);
+  }, [uiLang]);
+
+  // Live Nepal Standard Time (NPT +5:45) clock
+  useEffect(() => {
+    const interval = window.setInterval(() => setNepalTime(formatNepalTime()), 1000);
+    return () => clearInterval(interval);
+  }, []);
+
+  // Stop ambient music on unmount
+  useEffect(() => {
+    return () => ambientMusic.stop();
+  }, []);
+
+  const navigate = (page: PageRoute) => {
+    setCurrentPage(page);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  const handleToggleMusic = () => {
+    if (musicPlaying) {
+      ambientMusic.stop();
+      setMusicPlaying(false);
+    } else {
+      ambientMusic.start();
+      setMusicPlaying(true);
+    }
+  };
+
+  const handleGenerateQuiz = async (config: QuizConfig, forceOffline = false) => {
+    setCurrentPage('generator');
+    setIsGenerating(true);
+    // Keep the animated loading screen briefly visible for smooth UX
+    const start = Date.now();
+    const session = await generateQuiz(config, forceOffline);
+    const wait = Math.max(0, 650 - (Date.now() - start));
+    window.setTimeout(() => {
+      setActiveSession(session);
+      setIsGenerating(false);
+      navigate('quiz');
+    }, wait);
+  };
+
+  const handleStartDemoFromTour = () => {
+    setTourOpen(false);
+    handleGenerateQuiz(getDemoQuizConfig(), true);
+  };
+
+  const handleSubmitQuiz = (answers: Record<string, string>, elapsedSeconds: number) => {
+    if (!activeSession) return;
+    let score = 0;
+    for (const q of activeSession.questions) {
+      const userAns = (answers[q.id] || '').trim().toLowerCase();
+      const correctAns = q.correctAnswer.trim().toLowerCase();
+      if (userAns && userAns === correctAns) score += 1;
+    }
+
+    const total = activeSession.questions.length;
+    const percentage = total > 0 ? Math.round((score / total) * 100) : 0;
+
+    const record: QuizResultRecord = {
+      id: `res-${Date.now()}`,
+      studentName: activeSession.config.studentName || 'Student',
+      classLevel: activeSession.config.classLevel,
+      subject: activeSession.config.subject,
+      topic: activeSession.config.topic,
+      difficulty: activeSession.config.difficulty,
+      questionType: activeSession.config.questionType,
+      language: activeSession.config.language,
+      score,
+      total,
+      percentage,
+      timeTakenSeconds: elapsedSeconds,
+      source: activeSession.source,
+      date: new Date().toISOString(),
+      questions: activeSession.questions,
+      userAnswers: answers,
+    };
+
+    const nextHistory = saveResultToHistory(record);
+    setHistory(nextHistory);
+    setLeaderboard(loadLeaderboard());
+    setLatestResult(record);
+    navigate('results');
+  };
+
+  const handleRetakeFromRecord = (record: QuizResultRecord) => {
+    setActiveSession({
+      id: `retake-${Date.now()}`,
+      config: {
+        studentName: record.studentName,
+        classLevel: record.classLevel,
+        subject: record.subject,
+        topic: record.topic,
+        numQuestions: record.questions.length,
+        difficulty: record.difficulty,
+        questionType: record.questionType,
+        language: record.language,
+        enableTimer: true,
+        timerSeconds: 30,
+      },
+      questions: record.questions,
+      source: record.source,
+      createdAt: new Date().toISOString(),
+    });
+    navigate('quiz');
+  };
+
+  return (
+    <div className="min-h-screen flex flex-col bg-[#f6f8fc] text-[#111936] dark:bg-[#0b1024] dark:text-[#eef2ff] transition-colors duration-200">
+      <Navbar
+        currentPage={currentPage}
+        onNavigate={navigate}
+        theme={theme}
+        onToggleTheme={() => setTheme((prev) => (prev === 'dark' ? 'light' : 'dark'))}
+        uiLang={uiLang}
+        onToggleLang={() => setUiLang((prev) => (prev === 'en' ? 'ne' : 'en'))}
+      />
+
+      <main className="flex-1">
+        {currentPage === 'home' && (
+          <HomePage
+            uiLang={uiLang}
+            onToggleLang={() => setUiLang((prev) => (prev === 'en' ? 'ne' : 'en'))}
+            nepalTime={nepalTime}
+            musicPlaying={musicPlaying}
+            onToggleMusic={handleToggleMusic}
+            onOpenQr={() => setQrOpen(true)}
+            onNavigate={navigate}
+            onOpenDemoTour={() => setTourOpen(true)}
+          />
+        )}
+
+        {currentPage === 'generator' && (
+          <GeneratorPage
+            uiLang={uiLang}
+            isGenerating={isGenerating}
+            onGenerate={handleGenerateQuiz}
+            initialConfig={activeSession?.config || null}
+          />
+        )}
+
+        {currentPage === 'quiz' && activeSession && (
+          <QuizPage
+            session={activeSession}
+            uiLang={uiLang}
+            onSubmitQuiz={handleSubmitQuiz}
+            onExit={() => navigate('generator')}
+          />
+        )}
+
+        {currentPage === 'results' && latestResult && (
+          <ResultsPage
+            result={latestResult}
+            uiLang={uiLang}
+            theme={theme}
+            onTryAgain={() => handleRetakeFromRecord(latestResult)}
+            onNewQuiz={() => navigate('generator')}
+          />
+        )}
+
+        {currentPage === 'history' && (
+          <HistoryPage
+            uiLang={uiLang}
+            history={history}
+            onRetake={handleRetakeFromRecord}
+            onDeleteItem={(id) => setHistory(deleteHistoryItem(id))}
+            onClearAll={() => {
+              clearAllHistory();
+              setHistory([]);
+            }}
+            onStartNew={() => navigate('generator')}
+          />
+        )}
+
+        {currentPage === 'leaderboard' && (
+          <LeaderboardPage
+            uiLang={uiLang}
+            entries={leaderboard}
+            onClear={() => {
+              clearLeaderboard();
+              setLeaderboard([]);
+            }}
+            onStartNew={() => navigate('generator')}
+          />
+        )}
+
+        {currentPage === 'about' && <AboutPage uiLang={uiLang} />}
+      </main>
+
+      <Footer
+        uiLang={uiLang}
+        nepalTime={nepalTime}
+        onNavigate={navigate}
+        onOpenQr={() => setQrOpen(true)}
+      />
+
+      <QrModal open={qrOpen} onClose={() => setQrOpen(false)} />
+      <GuidedTourModal
+        open={tourOpen}
+        onClose={() => setTourOpen(false)}
+        onStartDemo={handleStartDemoFromTour}
+      />
+    </div>
+  );
+}

@@ -1,0 +1,388 @@
+import { FormEvent, useEffect, useState } from 'react';
+import { Loader2, Play, Sparkles } from 'lucide-react';
+import {
+  Difficulty,
+  QuestionType,
+  QuizConfig,
+  QuizLanguage,
+  SUBJECTS_BY_CLASS,
+  UiLanguage,
+} from '../types/quiz';
+import { TRANSLATIONS } from '../i18n/translations';
+import { getDemoQuizConfig } from '../data/questionBank';
+
+interface GeneratorPageProps {
+  uiLang: UiLanguage;
+  isGenerating: boolean;
+  onGenerate: (config: QuizConfig, forceOffline?: boolean) => void;
+  initialConfig?: QuizConfig | null;
+}
+
+const QUESTION_COUNTS = [5, 10, 15, 20];
+const DIFFICULTIES: Difficulty[] = ['Easy', 'Medium', 'Hard'];
+const QUESTION_TYPES: QuestionType[] = ['MCQ', 'True/False', 'Fill in the Blanks', 'Mixed'];
+const LANGUAGES: QuizLanguage[] = ['English', 'Nepali', 'Both'];
+
+const TOPIC_SUGGESTIONS: Record<string, string[]> = {
+  Science: ['Photosynthesis', 'Electricity', 'Cell Biology', 'Solar System'],
+  Mathematics: ['Multiplication', 'Algebra', 'Geometry', 'Quadratic Equations'],
+  English: ['English Grammar', 'Parts of Speech', 'Tenses', 'Voice Change'],
+  Nepali: ['Nepali Grammar', 'नेपाल परिचय', 'नेपाली साहित्य'],
+  'Social Studies': ['History of Nepal', 'Geography of Nepal', 'Civics'],
+  'Computer Science': ['Web Technology', 'Number Systems', 'Artificial Intelligence'],
+};
+
+export function GeneratorPage({
+  uiLang,
+  isGenerating,
+  onGenerate,
+  initialConfig,
+}: GeneratorPageProps) {
+  const t = TRANSLATIONS[uiLang];
+
+  const [studentName, setStudentName] = useState(initialConfig?.studentName || '');
+  const [classLevel, setClassLevel] = useState(initialConfig?.classLevel || 8);
+  const [subject, setSubject] = useState(initialConfig?.subject || 'Science');
+  const [topic, setTopic] = useState(initialConfig?.topic || 'Photosynthesis');
+  const [numQuestions, setNumQuestions] = useState(initialConfig?.numQuestions || 5);
+  const [difficulty, setDifficulty] = useState<Difficulty>(initialConfig?.difficulty || 'Easy');
+  const [questionType, setQuestionType] = useState<QuestionType>(
+    initialConfig?.questionType || 'MCQ'
+  );
+  const [language, setLanguage] = useState<QuizLanguage>(initialConfig?.language || 'English');
+  const [enableTimer, setEnableTimer] = useState(initialConfig?.enableTimer ?? true);
+  const [timerSeconds, setTimerSeconds] = useState(initialConfig?.timerSeconds || 30);
+  const [formError, setFormError] = useState('');
+
+  const availableSubjects = SUBJECTS_BY_CLASS(classLevel);
+
+  useEffect(() => {
+    if (!availableSubjects.includes(subject)) {
+      setSubject(availableSubjects[0]);
+    }
+  }, [classLevel, availableSubjects, subject]);
+
+  const handleSubmit = (e: FormEvent) => {
+    e.preventDefault();
+    if (!topic.trim()) {
+      setFormError('Please enter a topic (for example, Photosynthesis or Algebra).');
+      return;
+    }
+    setFormError('');
+    onGenerate({
+      studentName: studentName.trim() || 'Student',
+      classLevel,
+      subject,
+      topic: topic.trim(),
+      numQuestions,
+      difficulty,
+      questionType,
+      language,
+      enableTimer,
+      timerSeconds,
+    });
+  };
+
+  const handleQuickDemo = () => {
+    const demo = getDemoQuizConfig();
+    setStudentName(demo.studentName);
+    setClassLevel(demo.classLevel);
+    setSubject(demo.subject);
+    setTopic(demo.topic);
+    setNumQuestions(demo.numQuestions);
+    setDifficulty(demo.difficulty);
+    setQuestionType(demo.questionType);
+    setLanguage(demo.language);
+    setEnableTimer(demo.enableTimer);
+    setTimerSeconds(demo.timerSeconds);
+    onGenerate(demo, true);
+  };
+
+  if (isGenerating) {
+    return (
+      <div className="max-w-xl mx-auto px-4 py-24 text-center space-y-6 animate-fade-up">
+        <div className="w-20 h-20 mx-auto rounded-2xl bg-[#e3f2fd] dark:bg-[#1a2650] flex items-center justify-center animate-pulse-slow">
+          <Loader2 className="w-9 h-9 text-[#1a237e] dark:text-[#ffd600] animate-spin" />
+        </div>
+        <div className="space-y-2">
+          <h2 className="font-display font-bold text-2xl text-[#111936] dark:text-white">
+            {t.generatingMsg}
+          </h2>
+          <p className="text-sm text-[#475569] dark:text-[#cbd5e1]">{t.generatingSub}</p>
+        </div>
+        <p className="text-xs text-[#64748b] dark:text-[#94a3b8]">
+          Class {classLevel} · {subject} · {topic} · {numQuestions} {difficulty} questions
+        </p>
+      </div>
+    );
+  }
+
+  const suggestions = TOPIC_SUGGESTIONS[subject] || [];
+
+  return (
+    <div className="max-w-4xl mx-auto px-4 sm:px-6 py-10 space-y-8 animate-fade-up">
+      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 border-b border-[#dce4f2] dark:border-[#23305e] pb-6">
+        <div>
+          <p className="text-xs font-semibold text-[#1a237e] dark:text-[#ffd600]">
+            {t.schoolFull}
+          </p>
+          <h1 className="font-display font-bold text-2xl sm:text-3xl text-[#111936] dark:text-white mt-1">
+            {t.genHeading}
+          </h1>
+          <p className="text-sm text-[#475569] dark:text-[#cbd5e1] mt-1">{t.genSub}</p>
+        </div>
+        <button
+          type="button"
+          onClick={handleQuickDemo}
+          className="inline-flex items-center gap-2 px-4 py-2.5 rounded-lg bg-[#ffd600] hover:bg-[#f0c800] text-[#0b1024] font-semibold text-sm transition-colors cursor-pointer whitespace-nowrap shrink-0"
+        >
+          <Play className="w-4 h-4" />
+          <span>{t.ctaDemoMode}</span>
+        </button>
+      </div>
+
+      <form
+        onSubmit={handleSubmit}
+        className="rounded-2xl bg-white dark:bg-[#131b38] border border-[#dce4f2] dark:border-[#23305e] p-6 sm:p-8 space-y-7"
+      >
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
+          {/* Student name */}
+          <div className="space-y-2">
+            <label htmlFor="student-name" className="block text-sm font-semibold text-[#111936] dark:text-white">
+              {t.studentNameLabel}
+            </label>
+            <input
+              id="student-name"
+              type="text"
+              value={studentName}
+              onChange={(e) => setStudentName(e.target.value)}
+              placeholder="Enter your name for the report"
+              className="w-full px-3.5 py-2.5 text-sm rounded-lg border border-[#cbd5e1] dark:border-[#2f417c] bg-[#f8fafc] dark:bg-[#0d132b] text-[#111936] dark:text-white placeholder:text-[#94a3b8] focus:outline-none focus:ring-2 focus:ring-[#1a237e] dark:focus:ring-[#ffd600]"
+            />
+          </div>
+
+          {/* Class selector */}
+          <div className="space-y-2">
+            <label htmlFor="class-level" className="block text-sm font-semibold text-[#111936] dark:text-white">
+              {t.classLabel}
+            </label>
+            <select
+              id="class-level"
+              value={classLevel}
+              onChange={(e) => setClassLevel(Number(e.target.value))}
+              className="w-full px-3.5 py-2.5 text-sm rounded-lg border border-[#cbd5e1] dark:border-[#2f417c] bg-[#f8fafc] dark:bg-[#0d132b] text-[#111936] dark:text-white focus:outline-none focus:ring-2 focus:ring-[#1a237e] dark:focus:ring-[#ffd600]"
+            >
+              {Array.from({ length: 12 }, (_, i) => i + 1).map((cls) => (
+                <option key={cls} value={cls}>
+                  Class {cls}
+                </option>
+              ))}
+            </select>
+          </div>
+
+          {/* Subject selector */}
+          <div className="space-y-2">
+            <label htmlFor="subject-select" className="block text-sm font-semibold text-[#111936] dark:text-white">
+              {t.subjectLabel}
+            </label>
+            <select
+              id="subject-select"
+              value={subject}
+              onChange={(e) => setSubject(e.target.value)}
+              className="w-full px-3.5 py-2.5 text-sm rounded-lg border border-[#cbd5e1] dark:border-[#2f417c] bg-[#f8fafc] dark:bg-[#0d132b] text-[#111936] dark:text-white focus:outline-none focus:ring-2 focus:ring-[#1a237e] dark:focus:ring-[#ffd600]"
+            >
+              {availableSubjects.map((subj) => (
+                <option key={subj} value={subj}>
+                  {subj}
+                </option>
+              ))}
+            </select>
+          </div>
+
+          {/* Topic input */}
+          <div className="space-y-2">
+            <label htmlFor="topic-input" className="block text-sm font-semibold text-[#111936] dark:text-white">
+              {t.topicLabel}
+            </label>
+            <input
+              id="topic-input"
+              type="text"
+              value={topic}
+              onChange={(e) => {
+                setTopic(e.target.value);
+                if (formError) setFormError('');
+              }}
+              placeholder={t.topicPlaceholder}
+              className="w-full px-3.5 py-2.5 text-sm rounded-lg border border-[#cbd5e1] dark:border-[#2f417c] bg-[#f8fafc] dark:bg-[#0d132b] text-[#111936] dark:text-white placeholder:text-[#94a3b8] focus:outline-none focus:ring-2 focus:ring-[#1a237e] dark:focus:ring-[#ffd600]"
+            />
+            {suggestions.length > 0 && (
+              <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-[#475569] dark:text-[#94a3b8]">
+                <span>Try:</span>
+                {suggestions.map((item) => (
+                  <button
+                    key={item}
+                    type="button"
+                    onClick={() => setTopic(item)}
+                    className="font-medium text-[#1a237e] dark:text-[#90caf9] hover:underline cursor-pointer"
+                  >
+                    {item}
+                  </button>
+                ))}
+              </div>
+            )}
+          </div>
+        </div>
+
+        {/* Question count & Difficulty */}
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-6 pt-2 border-t border-[#e8eef7] dark:border-[#23305e]">
+          <div className="space-y-2.5">
+            <span className="block text-sm font-semibold text-[#111936] dark:text-white">
+              {t.countLabel}
+            </span>
+            <div className="grid grid-cols-4 gap-2">
+              {QUESTION_COUNTS.map((cnt) => (
+                <button
+                  key={cnt}
+                  type="button"
+                  onClick={() => setNumQuestions(cnt)}
+                  className={`py-2.5 text-sm font-semibold rounded-lg border transition-colors tabular-nums cursor-pointer ${
+                    numQuestions === cnt
+                      ? 'bg-[#1a237e] border-[#1a237e] text-white dark:bg-[#ffd600] dark:border-[#ffd600] dark:text-[#0b1024]'
+                      : 'border-[#cbd5e1] dark:border-[#2f417c] text-[#334155] dark:text-[#e2e8f0] hover:bg-[#e3f2fd] dark:hover:bg-[#1b2750]'
+                  }`}
+                >
+                  {cnt}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          <div className="space-y-2.5">
+            <span className="block text-sm font-semibold text-[#111936] dark:text-white">
+              {t.difficultyLabel}
+            </span>
+            <div className="grid grid-cols-3 gap-2">
+              {DIFFICULTIES.map((level) => {
+                const active = difficulty === level;
+                const activeStyles =
+                  level === 'Easy'
+                    ? 'bg-emerald-700 border-emerald-700 text-white'
+                    : level === 'Medium'
+                    ? 'bg-amber-600 border-amber-600 text-white'
+                    : 'bg-rose-700 border-rose-700 text-white';
+                return (
+                  <button
+                    key={level}
+                    type="button"
+                    onClick={() => setDifficulty(level)}
+                    className={`py-2.5 text-sm font-semibold rounded-lg border transition-colors cursor-pointer ${
+                      active
+                        ? activeStyles
+                        : 'border-[#cbd5e1] dark:border-[#2f417c] text-[#334155] dark:text-[#e2e8f0] hover:bg-[#f1f5f9] dark:hover:bg-[#1b2750]'
+                    }`}
+                  >
+                    {level}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        </div>
+
+        {/* Question Type & Quiz Language */}
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-6 pt-2 border-t border-[#e8eef7] dark:border-[#23305e]">
+          <div className="space-y-2.5">
+            <span className="block text-sm font-semibold text-[#111936] dark:text-white">
+              {t.typeLabel}
+            </span>
+            <div className="grid grid-cols-2 gap-2">
+              {QUESTION_TYPES.map((qType) => (
+                <button
+                  key={qType}
+                  type="button"
+                  onClick={() => setQuestionType(qType)}
+                  className={`py-2.5 px-3 text-xs sm:text-sm font-semibold rounded-lg border transition-colors cursor-pointer whitespace-nowrap truncate ${
+                    questionType === qType
+                      ? 'bg-[#e3f2fd] border-[#1a237e] text-[#1a237e] dark:bg-[#1d2a55] dark:border-[#ffd600] dark:text-[#ffd600]'
+                      : 'border-[#cbd5e1] dark:border-[#2f417c] text-[#334155] dark:text-[#e2e8f0] hover:bg-[#f8fafc] dark:hover:bg-[#1b2750]'
+                  }`}
+                >
+                  {qType}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          <div className="space-y-2.5">
+            <span className="block text-sm font-semibold text-[#111936] dark:text-white">
+              {t.langLabel}
+            </span>
+            <div className="grid grid-cols-3 gap-2">
+              {LANGUAGES.map((lang) => (
+                <button
+                  key={lang}
+                  type="button"
+                  onClick={() => setLanguage(lang)}
+                  className={`py-2.5 text-sm font-semibold rounded-lg border transition-colors cursor-pointer ${
+                    language === lang
+                      ? 'bg-[#1a237e] border-[#1a237e] text-white dark:bg-[#ffd600] dark:border-[#ffd600] dark:text-[#0b1024]'
+                      : 'border-[#cbd5e1] dark:border-[#2f417c] text-[#334155] dark:text-[#e2e8f0] hover:bg-[#e3f2fd] dark:hover:bg-[#1b2750]'
+                  }`}
+                >
+                  {lang === 'Nepali' ? 'नेपाली' : lang}
+                </button>
+              ))}
+            </div>
+          </div>
+        </div>
+
+        {/* Countdown timer toggle */}
+        <div className="pt-2 border-t border-[#e8eef7] dark:border-[#23305e] flex flex-wrap items-center justify-between gap-4">
+          <label className="inline-flex items-center gap-3 cursor-pointer select-none">
+            <input
+              type="checkbox"
+              checked={enableTimer}
+              onChange={(e) => setEnableTimer(e.target.checked)}
+              className="w-4 h-4 accent-[#1a237e] dark:accent-[#ffd600]"
+            />
+            <span className="text-sm font-medium text-[#111936] dark:text-white">
+              {t.timerLabel}
+            </span>
+          </label>
+
+          {enableTimer && (
+            <div className="flex items-center gap-2 text-xs text-[#475569] dark:text-[#cbd5e1]">
+              <span>Seconds per question:</span>
+              <select
+                value={timerSeconds}
+                onChange={(e) => setTimerSeconds(Number(e.target.value))}
+                className="px-2.5 py-1.5 rounded-md border border-[#cbd5e1] dark:border-[#2f417c] bg-[#f8fafc] dark:bg-[#0d132b] text-[#111936] dark:text-white tabular-nums"
+              >
+                <option value={20}>20s</option>
+                <option value={30}>30s</option>
+                <option value={45}>45s</option>
+                <option value={60}>60s</option>
+              </select>
+            </div>
+          )}
+        </div>
+
+        {formError && (
+          <p className="text-sm text-rose-600 dark:text-rose-400 font-medium" role="alert">
+            {formError}
+          </p>
+        )}
+
+        <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 pt-2">
+          <button
+            type="submit"
+            className="flex-1 inline-flex items-center justify-center gap-2 px-6 py-3.5 rounded-xl bg-[#1a237e] hover:bg-[#111859] dark:bg-[#ffd600] dark:hover:bg-[#f0c800] text-white dark:text-[#0b1024] font-display font-bold text-base transition-colors cursor-pointer"
+          >
+            <Sparkles className="w-4 h-4" />
+            <span>{t.generateBtn}</span>
+          </button>
+        </div>
+      </form>
+    </div>
+  );
+}
