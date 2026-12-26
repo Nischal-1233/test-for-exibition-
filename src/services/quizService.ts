@@ -23,10 +23,15 @@ export async function generateQuiz(
     };
   }
 
+  const controller = new AbortController();
+  const timeoutMs = config.numQuestions > 10 || config.language === 'Both' ? 37000 : 27000;
+  const timeoutId = window.setTimeout(() => controller.abort(), timeoutMs);
+
   try {
     const response = await fetch('/api/generate-quiz', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
+      signal: controller.signal,
       body: JSON.stringify({
         classLevel: config.classLevel,
         subject: config.subject,
@@ -37,12 +42,15 @@ export async function generateQuiz(
         language: config.language,
       }),
     });
+    window.clearTimeout(timeoutId);
 
     if (!response.ok) {
       const errData = await response.json().catch(() => ({}));
       const fallbackNotice =
         errData?.code === 'MISSING_KEY'
           ? 'Live AI key is not active right now — loaded curated questions from our offline bank instead.'
+          : errData?.code === 'TIMEOUT'
+          ? 'AI took longer than expected — loaded matching questions from our offline bank so you can start right away.'
           : 'Oops! Live AI generation hit a snag — loaded matching questions from our offline bank so you can keep practicing.';
       const questions = selectOfflineQuestions(config);
       return {
@@ -67,7 +75,9 @@ export async function generateQuiz(
       source: 'ai',
       createdAt: new Date().toISOString(),
     };
-  } catch {
+  } catch (err) {
+    window.clearTimeout(timeoutId);
+    const isTimeout = err instanceof DOMException && err.name === 'AbortError';
     const questions = selectOfflineQuestions(config);
     return {
       id: sessionId,
@@ -75,7 +85,9 @@ export async function generateQuiz(
       questions,
       source: 'offline',
       createdAt: new Date().toISOString(),
-      notice: 'Oops! Something went wrong connecting to the server. Using our offline question bank instead.',
+      notice: isTimeout
+        ? 'AI took too long to respond — loaded matching questions from our offline bank right away.'
+        : 'Oops! Something went wrong connecting to the server. Using our offline question bank instead.',
     };
   }
 }

@@ -114,15 +114,10 @@ export default function App() {
   const handleGenerateQuiz = async (config: QuizConfig, forceOffline = false) => {
     setCurrentPage('generator');
     setIsGenerating(true);
-    // Keep the animated loading screen briefly visible for smooth UX
-    const start = Date.now();
     const session = await generateQuiz(config, forceOffline);
-    const wait = Math.max(0, 650 - (Date.now() - start));
-    window.setTimeout(() => {
-      setActiveSession(session);
-      setIsGenerating(false);
-      navigate('quiz');
-    }, wait);
+    setActiveSession(session);
+    setIsGenerating(false);
+    navigate('quiz');
   };
 
   const handleStartDemoFromTour = () => {

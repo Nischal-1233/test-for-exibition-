@@ -2,7 +2,7 @@ import { UiLanguage } from '../types/quiz';
 import { TRANSLATIONS } from '../i18n/translations';
 import { NepalFlag } from '../components/NepalFlag';
 
-const LOGO_URL = '/src/assets/images/gorkha_school_emblem_1798188961022.jpg';
+const LOGO_URL = '/assets/aistudio/image_627f4193.png';
 const LEAD_IMG = '/src/assets/images/team_student_lead_1798188964194.jpg';
 const DEV_IMG = '/src/assets/images/team_student_dev_1798188962639.jpg';
 const MENTOR_IMG = '/src/assets/images/team_mentor_teacher_1798188963566.jpg';
@@ -47,12 +47,12 @@ export function AboutPage({ uiLang }: AboutPageProps) {
           src={LOGO_URL}
           alt="Gorkha Model Secondary School Emblem"
           referrerPolicy="no-referrer"
-          className="w-24 h-24 rounded-full object-cover bg-white border-2 border-[#ffd600] shrink-0"
+          className="w-24 h-24 rounded-full object-contain p-1.5 bg-white border-2 border-[#ffd600] shrink-0"
         />
         <div className="space-y-2 text-center sm:text-left">
           <div className="inline-flex items-center gap-2 text-xs font-semibold text-[#ffd600]">
             <NepalFlag className="w-3.5 h-4 shrink-0" />
-            <span>School Exhibition 2025 · Gorkha, Nepal</span>
+            <span>School Exhibition 2025 · Lamahi-6, Dang, Nepal</span>
           </div>
           <h1 className="font-display font-bold text-2xl sm:text-3xl text-white">
             {t.aboutHeading}

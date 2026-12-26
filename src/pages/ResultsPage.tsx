@@ -99,7 +99,7 @@ export function ResultsPage({ result, uiLang, theme, onTryAgain, onNewQuiz }: Re
     doc.setFontSize(17);
     doc.text('Gorkha Model Secondary School', 14, 15);
     doc.setFontSize(10);
-    doc.text('AI Quiz Generator — Exhibition Result Report · Gorkha, Nepal', 14, 24);
+    doc.text('AI Quiz Generator — Exhibition Result Report · Lamahi-6, Dang, Nepal', 14, 24);
 
     doc.setTextColor(17, 25, 54);
     doc.setFontSize(12);

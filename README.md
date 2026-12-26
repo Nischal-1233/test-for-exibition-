@@ -1,6 +1,6 @@
 # AI Quiz Generator — Gorkha Model Secondary School
 
-An interactive, bilingual (English & Nepali) AI Quiz Generator built by students of **Gorkha Model Secondary School** (Gorkha, Nepal) for the Annual School Exhibition.
+An interactive, bilingual (English & Nepali) AI Quiz Generator built by students of **Gorkha Model Secondary School** (Lamahi-6, Dang, Nepal) for the Annual School Exhibition.
 
 ## Overview
 

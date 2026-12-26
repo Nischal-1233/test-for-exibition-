@@ -1,5 +1,6 @@
 import 'dotenv/config';
-import express, { Request, Response } from 'express';
+import express from 'express';
+import type { Request, Response } from 'express';
 import path from 'path';
 import fs from 'fs';
 import { fileURLToPath } from 'url';
@@ -11,16 +12,18 @@ const __dirname = path.dirname(__filename);
 const PORT = Number(process.env.PORT || 3000);
 const isProduction = process.env.NODE_ENV === 'production';
 
-// Shared Gemini client initialized lazily from server-side environment
+// Shared singleton Gemini client initialized from server-side environment
+const apiKey = process.env.GEMINI_API_KEY?.trim();
+const geminiClient: GoogleGenAI | null =
+  apiKey && apiKey !== 'MY_GEMINI_API_KEY'
+    ? new GoogleGenAI({
+        apiKey,
+        httpOptions: { headers: { 'User-Agent': 'aistudio-build' } },
+      })
+    : null;
+
 function createGeminiClient(): GoogleGenAI | null {
-  const apiKey = process.env.GEMINI_API_KEY?.trim();
-  if (!apiKey || apiKey === 'MY_GEMINI_API_KEY') {
-    return null;
-  }
-  return new GoogleGenAI({
-    apiKey,
-    httpOptions: { headers: { 'User-Agent': 'aistudio-build' } },
-  });
+  return geminiClient;
 }
 
 interface GenerateQuizBody {
@@ -113,25 +116,25 @@ async function startServer() {
         ? 'bilingual format (English text followed by Nepali Devanagari translation)'
         : 'English';
 
-    const prompt = `You are a quiz generator for students of Gorkha Model Secondary School, Nepal.
-Generate ${numQuestions} ${difficulty} level ${questionType} questions in ${languageInstruction} on the topic '${topic}' for a student in Class ${classLevel} studying ${subject}.
+    const prompt = `Create ${numQuestions} ${difficulty} ${questionType} questions in ${languageInstruction} on "${topic}" for Class ${classLevel} ${subject} (Nepal curriculum).
 Rules:
-- Each MCQ should have exactly 4 distinct options with exactly one correct answer (do NOT prefix options with "A) ", "B) ", etc.).
-- Each True/False question must have options ["True", "False"] and correctAnswer "True" or "False".
-- Each Fill in the Blanks question must include "____" in the question text, an empty options array [], and a short 1-3 word correctAnswer.
-- If Mixed is requested, include a balanced mix of MCQ, True/False, and Fill in the Blanks.
-- Ensure correctAnswer matches one of the options verbatim for MCQ and True/False.
-- Provide a brief, encouraging explanation suitable for Class ${classLevel} students in Nepal.
-Return the response strictly as valid JSON matching the schema.`;
+- MCQ: 4 concise options (no "A)" prefixes), 1 correct.
+- True/False: options ["True","False"].
+- Fill in the Blanks: include "____", options [], 1-3 word correctAnswer.
+- correctAnswer must exactly match an option for MCQ/True-False.
+- Keep each explanation to 1 short sentence.`;
+
+    const timeoutMs = numQuestions > 10 || language === 'Both' ? 35000 : 25000;
+    let timeoutHandle: ReturnType<typeof setTimeout> | undefined;
 
     try {
-      const interaction = await ai.interactions.create({
-        model: 'gemini-helium',
+      const generationPromise = ai.interactions.create({
+        model: 'gemini-3.5-flash-lite',
         input: prompt,
         system_instruction:
-          'You are an expert Nepali school curriculum quiz writer. Output only accurate, age-appropriate JSON quiz questions with verified answers.',
+          'Output strictly valid, concise JSON quiz questions matching the schema for school students in Nepal.',
         generation_config: {
-          thinking_level: 'low',
+          thinking_level: 'minimal',
         },
         response_format: {
           type: 'text',
@@ -140,6 +143,20 @@ Return the response strictly as valid JSON matching the schema.`;
         },
         store: false,
       });
+
+      // Prevent unhandled rejection if timeoutPromise wins the race
+      generationPromise.catch(() => undefined);
+
+      const timeoutPromise = new Promise<never>((_, reject) => {
+        timeoutHandle = setTimeout(() => {
+          const timeoutErr = new Error('AI request timed out.');
+          timeoutErr.name = 'TimeoutError';
+          reject(timeoutErr);
+        }, timeoutMs);
+      });
+
+      const interaction = await Promise.race([generationPromise, timeoutPromise]);
+      if (timeoutHandle) clearTimeout(timeoutHandle);
 
       const rawText = interaction.output_text?.trim();
       if (!rawText) {
@@ -187,7 +204,19 @@ Return the response strictly as valid JSON matching the schema.`;
 
       res.json({ questions, source: 'ai' });
     } catch (err: unknown) {
+      if (timeoutHandle) clearTimeout(timeoutHandle);
+      const isTimeout = err instanceof Error && err.name === 'TimeoutError';
       const message = err instanceof Error ? err.message : 'Unexpected server error while generating quiz.';
+
+      if (isTimeout) {
+        console.warn(`Gemini quiz generation timed out after ${timeoutMs}ms.`);
+        res.status(504).json({
+          error: 'AI generation timed out. Loading offline questions instead.',
+          code: 'TIMEOUT',
+        });
+        return;
+      }
+
       console.error('Gemini quiz generation error:', message);
       res.status(502).json({
         error: 'Oops! Something went wrong while contacting the AI generator.',

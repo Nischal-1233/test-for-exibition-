@@ -3,7 +3,7 @@ import { Menu, Moon, Sun, X } from 'lucide-react';
 import { PageRoute, UiLanguage } from '../types/quiz';
 import { TRANSLATIONS } from '../i18n/translations';
 
-const SCHOOL_LOGO_URL = '/src/assets/images/gorkha_school_emblem_1798188961022.jpg';
+const SCHOOL_LOGO_URL = '/assets/aistudio/image_627f4193.png';
 
 interface NavbarProps {
   currentPage: PageRoute;
@@ -51,7 +51,7 @@ export function Navbar({
             src={SCHOOL_LOGO_URL}
             alt="Gorkha Model Secondary School Emblem"
             referrerPolicy="no-referrer"
-            className="w-9 h-9 rounded-full object-cover border border-[#dce4f2] dark:border-[#23305e] bg-white shrink-0"
+            className="w-10 h-10 rounded-full object-contain p-0.5 border border-[#dce4f2] dark:border-[#ffd600]/60 bg-white shrink-0"
           />
           <span className="font-display font-bold text-lg tracking-tight text-[#1a237e] dark:text-white whitespace-nowrap shrink-0">
             {t.brand}

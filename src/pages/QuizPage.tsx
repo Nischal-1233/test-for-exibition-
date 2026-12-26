@@ -326,7 +326,7 @@ export function QuizPage({ session, uiLang, onSubmitQuiz, onExit }: QuizPageProp
           <h1 className="font-display font-bold text-2xl text-[#1a237e]">
             Gorkha Model Secondary School
           </h1>
-          <p className="text-sm">Gorkha, Nepal · Practice Worksheet</p>
+          <p className="text-sm">Lamahi-6, Dang, Nepal · Practice Worksheet</p>
           <p className="text-xs mt-2">
             Class: {config.classLevel} | Subject: {config.subject} | Topic: {config.topic} | Difficulty: {config.difficulty}
           </p>

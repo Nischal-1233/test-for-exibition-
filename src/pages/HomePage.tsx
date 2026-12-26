@@ -15,7 +15,7 @@ import { PageRoute, UiLanguage } from '../types/quiz';
 import { TRANSLATIONS } from '../i18n/translations';
 import { NepalFlag } from '../components/NepalFlag';
 
-const HERO_CAMPUS_URL = '/src/assets/images/hero_gorkha_campus_1798188960401.jpg';
+const HERO_CAMPUS_URL = '/assets/aistudio/image_024a8eb4.png';
 
 interface HomePageProps {
   uiLang: UiLanguage;
@@ -172,19 +172,19 @@ export function HomePage({
             </p>
           </div>
 
-          <div className="lg:col-span-6 relative rounded-2xl overflow-hidden border border-[#dce4f2] dark:border-[#23305e] bg-[#e3f2fd] dark:bg-[#131b38] min-h-[280px] sm:min-h-[360px]">
+          <div className="lg:col-span-6 relative rounded-2xl overflow-hidden border border-[#dce4f2] dark:border-[#23305e] bg-[#e3f2fd] dark:bg-[#131b38] min-h-[260px] sm:min-h-[340px]">
             <img
               src={HERO_CAMPUS_URL}
-              alt="Secondary school campus nestled in the sunlit hills of Gorkha, Nepal with Himalayan mountains"
+              alt="Gorkha Model Secondary School campus, Lamahi-6, Dang"
               referrerPolicy="no-referrer"
-              className="w-full h-full object-cover lg:h-full"
+              className="w-full h-full object-cover object-top"
             />
             <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-[#0b1024]/85 via-[#0b1024]/45 to-transparent p-5 sm:p-6">
               <p className="text-sm font-display font-semibold text-white">
                 Gorkha Model Secondary School
               </p>
               <p className="text-xs text-[#e3f2fd] mt-0.5">
-                Offline-ready 60+ question bank · Classes 1–12 · English & Nepali
+                Lamahi-6, Dang · Classes 1–12 · English & Nepali
               </p>
             </div>
           </div>
