@@ -28,7 +28,7 @@ export async function generateQuiz(
   const timeoutId = window.setTimeout(() => controller.abort(), timeoutMs);
 
   try {
-    const response = await fetch('/api/generate-quiz', {
+    const response = await fetch('/.netlify/functions/generate-quiz', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       signal: controller.signal,
