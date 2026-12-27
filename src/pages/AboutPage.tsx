@@ -8,9 +8,6 @@ import { SCHOOL_LEADERSHIP, SPECIAL_THANKS } from '../data/schoolLeadership';
 
 const LOGO_URL = '/assets/aistudio/image_627f4193.png';
 const ENHANCED_CAMPUS_URL = '/src/assets/images/gorkha_lamahi_enhanced_1798346018765.jpg';
-const LEAD_IMG = '/src/assets/images/team_student_lead_1798188964194.jpg';
-const DEV_IMG = '/src/assets/images/team_student_dev_1798188962639.jpg';
-const MENTOR_IMG = '/src/assets/images/team_mentor_teacher_1798188963566.jpg';
 
 interface AboutPageProps {
   uiLang: UiLanguage;
@@ -22,26 +19,16 @@ export function AboutPage({ uiLang }: AboutPageProps) {
 
   const team = [
     {
-      name: '[Student Lead Name]',
-      role: 'Lead Developer & AI Integration',
-      meta: 'Class 10 · Roll No. 01',
-      img: LEAD_IMG,
-      imgClass: 'object-cover object-top',
+      name: 'Piyush Budha magar',
+      role: 'Developer',
     },
     {
-      name: '[Student Designer Name]',
-      role: 'UI Design & Offline Question Bank',
-      meta: 'Class 10 · Roll No. 02',
-      img: DEV_IMG,
-      // Tight upper portrait crop so only face and shoulders are framed
-      imgClass: 'object-cover object-[50%_18%] scale-125',
+      name: 'Nischal Paudel',
+      role: 'Developer',
     },
     {
-      name: '[Teacher Mentor Name]',
-      role: 'Project Mentor · Computer Science',
-      meta: 'Faculty Advisor',
-      img: MENTOR_IMG,
-      imgClass: 'object-cover object-top',
+      name: 'Aryan kc',
+      role: 'Developer',
     },
   ];
 
@@ -201,41 +188,28 @@ export function AboutPage({ uiLang }: AboutPageProps) {
       </section>
 
       {/* Team Section */}
-      <section className="space-y-6">
+      <section className="space-y-5">
         <div className="space-y-1">
           <h2 className="font-display font-bold text-2xl text-[#0f172a] dark:text-white">
             Project Team
           </h2>
           <p className="text-sm text-[#475569] dark:text-[#cbd5e1]">
-            Placeholder names below can be customized with participating students’ and mentor’s names.
+            Built by students of Gorkha Model Secondary School.
           </p>
         </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-6">
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-5">
           {team.map((member) => (
             <div
-              key={member.role}
-              className="rounded-xl bg-white dark:bg-[#111834] border border-[#d5dfee] dark:border-[#243360] hover:border-[#172554]/40 dark:hover:border-[#e5b81c]/45 transition-all duration-200 hover:-translate-y-0.5 overflow-hidden"
+              key={member.name}
+              className="rounded-xl bg-white dark:bg-[#111834] border border-[#d5dfee] dark:border-[#243360] hover:border-[#172554]/40 dark:hover:border-[#e5b81c]/45 transition-all duration-200 hover:-translate-y-0.5 p-6 space-y-1.5"
             >
-              <div className="aspect-square w-full overflow-hidden bg-[#eef3fb] dark:bg-[#1a254d]">
-                <img
-                  src={member.img}
-                  alt={member.role}
-                  referrerPolicy="no-referrer"
-                  className={`w-full h-full ${member.imgClass}`}
-                />
-              </div>
-              <div className="p-5 space-y-1">
-                <h3 className="font-display font-semibold text-base text-[#0f172a] dark:text-white">
-                  {member.name}
-                </h3>
-                <p className="text-xs font-medium text-[#172554] dark:text-[#e5b81c]">
-                  {member.role}
-                </p>
-                <p className="text-xs text-[#64748b] dark:text-[#94a3b8]">
-                  {member.meta}
-                </p>
-              </div>
+              <h3 className="font-display font-semibold text-lg text-[#0f172a] dark:text-white">
+                {member.name}
+              </h3>
+              <p className="text-sm font-medium text-[#172554] dark:text-[#e5b81c]">
+                {member.role}
+              </p>
             </div>
           ))}
         </div>
