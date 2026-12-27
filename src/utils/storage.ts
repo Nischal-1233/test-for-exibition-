@@ -4,6 +4,8 @@ const HISTORY_KEY = 'gmss_quiz_history_v1';
 const LEADERBOARD_KEY = 'gmss_leaderboard_v1';
 const THEME_KEY = 'gmss_theme_v1';
 const LANG_KEY = 'gmss_ui_lang_v1';
+const SFX_KEY = 'gmss_sfx_enabled_v1';
+const MUSIC_VOLUME_KEY = 'gmss_music_volume_v1';
 
 export function loadHistory(): QuizResultRecord[] {
   try {
@@ -124,6 +126,49 @@ export function loadUiLanguage(): UiLanguage {
 export function saveUiLanguage(lang: UiLanguage): void {
   try {
     localStorage.setItem(LANG_KEY, lang);
+  } catch {
+    // Ignore
+  }
+}
+
+export function loadSfxEnabled(): boolean {
+  try {
+    const saved = localStorage.getItem(SFX_KEY);
+    if (saved === 'false') return false;
+    if (saved === 'true') return true;
+  } catch {
+    // Ignore
+  }
+  return true;
+}
+
+export function saveSfxEnabled(enabled: boolean): void {
+  try {
+    localStorage.setItem(SFX_KEY, String(enabled));
+  } catch {
+    // Ignore
+  }
+}
+
+export function loadMusicVolume(): number {
+  try {
+    const saved = localStorage.getItem(MUSIC_VOLUME_KEY);
+    if (saved !== null) {
+      const parsed = Number(saved);
+      if (!Number.isNaN(parsed) && parsed >= 0 && parsed <= 1) {
+        return parsed;
+      }
+    }
+  } catch {
+    // Ignore
+  }
+  return 0.45;
+}
+
+export function saveMusicVolume(volume: number): void {
+  try {
+    const clamped = Math.min(1, Math.max(0, volume));
+    localStorage.setItem(MUSIC_VOLUME_KEY, String(clamped));
   } catch {
     // Ignore
   }

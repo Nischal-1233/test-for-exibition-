@@ -23,12 +23,12 @@ export function HistoryPage({
 
   return (
     <div className="max-w-5xl mx-auto px-4 sm:px-6 py-10 space-y-8 animate-fade-up">
-      <div className="flex flex-wrap items-end justify-between gap-4 border-b border-[#dce4f2] dark:border-[#23305e] pb-6">
+      <div className="flex flex-wrap items-end justify-between gap-4 border-b border-[#d5dfee] dark:border-[#243360] pb-6">
         <div>
-          <p className="text-xs font-semibold text-[#1a237e] dark:text-[#ffd600]">
+          <p className="text-xs font-semibold text-[#172554] dark:text-[#e5b81c]">
             Saved locally on this device
           </p>
-          <h1 className="font-display font-bold text-2xl sm:text-3xl text-[#111936] dark:text-white mt-1">
+          <h1 className="font-display font-bold text-2xl sm:text-3xl text-[#0f172a] dark:text-white mt-1">
             {t.historyHeading}
           </h1>
         </div>
@@ -45,12 +45,12 @@ export function HistoryPage({
       </div>
 
       {history.length === 0 ? (
-        <div className="rounded-2xl bg-white dark:bg-[#131b38] border border-[#dce4f2] dark:border-[#23305e] p-12 text-center space-y-4">
+        <div className="rounded-2xl bg-white dark:bg-[#111834] border border-[#d5dfee] dark:border-[#243360] p-12 text-center space-y-4">
           <p className="text-base text-[#475569] dark:text-[#cbd5e1]">{t.historyEmpty}</p>
           <button
             type="button"
             onClick={onStartNew}
-            className="px-5 py-2.5 rounded-lg bg-[#1a237e] dark:bg-[#ffd600] text-white dark:text-[#0b1024] font-semibold text-sm cursor-pointer"
+            className="px-5 py-2.5 rounded-lg bg-[#172554] dark:bg-[#e5b81c] text-white dark:text-[#090e1f] font-semibold text-sm cursor-pointer"
           >
             {t.ctaGenerate}
           </button>
@@ -60,10 +60,10 @@ export function HistoryPage({
           {history.map((item) => (
             <div
               key={item.id}
-              className="rounded-xl bg-white dark:bg-[#131b38] border border-[#dce4f2] dark:border-[#23305e] p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4"
+              className="rounded-xl bg-white dark:bg-[#111834] border border-[#d5dfee] dark:border-[#243360] p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4"
             >
               <div className="space-y-1 min-w-0">
-                <h2 className="font-display font-semibold text-base text-[#111936] dark:text-white truncate">
+                <h2 className="font-display font-semibold text-base text-[#0f172a] dark:text-white truncate">
                   {item.subject}: {item.topic}
                 </h2>
                 <p className="text-xs text-[#64748b] dark:text-[#94a3b8]">
@@ -74,7 +74,7 @@ export function HistoryPage({
 
               <div className="flex items-center gap-4 shrink-0">
                 <div className="text-right">
-                  <p className="font-display font-bold text-lg text-[#1a237e] dark:text-[#ffd600] tabular-nums">
+                  <p className="font-display font-bold text-lg text-[#172554] dark:text-[#e5b81c] tabular-nums">
                     {item.score}/{item.total}
                   </p>
                   <p className="text-xs text-[#64748b] dark:text-[#94a3b8] tabular-nums">
@@ -86,7 +86,7 @@ export function HistoryPage({
                   <button
                     type="button"
                     onClick={() => onRetake(item)}
-                    className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-semibold rounded-lg border border-[#cbd5e1] dark:border-[#2f417c] text-[#1a237e] dark:text-[#e3f2fd] hover:bg-[#e3f2fd] dark:hover:bg-[#1a254d] cursor-pointer"
+                    className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-semibold rounded-lg border border-[#cbd5e1] dark:border-[#2f417c] text-[#172554] dark:text-[#eef3fb] hover:bg-[#eef3fb] dark:hover:bg-[#1a254d] cursor-pointer"
                   >
                     <RotateCcw className="w-3.5 h-3.5" />
                     <span>{t.retake}</span>

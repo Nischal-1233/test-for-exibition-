@@ -41,7 +41,7 @@ export function ResultsPage({ result, uiLang, theme, onTryAgain, onNewQuiz }: Re
         particleCount: 110,
         spread: 70,
         origin: { y: 0.6 },
-        colors: ['#1a237e', '#ffd600', '#2196f3', '#059669'],
+        colors: ['#172554', '#e5b81c', '#2196f3', '#059669'],
       });
     }
   }, [result.id, result.percentage]);
@@ -64,7 +64,7 @@ export function ResultsPage({ result, uiLang, theme, onTryAgain, onNewQuiz }: Re
             data: [result.score, Math.max(0, wrongCount), unansweredCount],
             backgroundColor: ['#047857', '#be123c', '#94a3b8'],
             borderWidth: 2,
-            borderColor: theme === 'dark' ? '#131b38' : '#ffffff',
+            borderColor: theme === 'dark' ? '#111834' : '#ffffff',
           },
         ],
       },
@@ -150,20 +150,20 @@ export function ResultsPage({ result, uiLang, theme, onTryAgain, onNewQuiz }: Re
     <div className="max-w-5xl mx-auto px-4 sm:px-6 py-10 space-y-10 animate-fade-up">
       {/* Top Score Summary & Chart */}
       <div className="grid grid-cols-1 md:grid-cols-12 gap-6 items-stretch">
-        <div className="md:col-span-7 rounded-2xl bg-white dark:bg-[#131b38] border border-[#dce4f2] dark:border-[#23305e] p-6 sm:p-8 flex flex-col justify-between space-y-6">
+        <div className="md:col-span-7 rounded-2xl bg-white dark:bg-[#111834] border border-[#d5dfee] dark:border-[#243360] p-6 sm:p-8 flex flex-col justify-between space-y-6">
           <div className="space-y-3">
-            <p className="text-xs font-semibold text-[#1a237e] dark:text-[#ffd600]">
+            <p className="text-xs font-semibold text-[#172554] dark:text-[#e5b81c]">
               {result.studentName} · Class {result.classLevel} · {result.subject} · {result.topic}
             </p>
-            <h1 className="font-display font-extrabold text-3xl sm:text-4xl text-[#111936] dark:text-white tabular-nums">
+            <h1 className="font-display font-extrabold text-3xl sm:text-4xl text-[#0f172a] dark:text-white tabular-nums">
               You scored {result.score}/{result.total} ({result.percentage}%)
             </h1>
-            <p className="text-base font-medium text-[#1a237e] dark:text-[#ffd600]">
+            <p className="text-base font-medium text-[#172554] dark:text-[#e5b81c]">
               {getPerformanceMessage(result.percentage)}
             </p>
           </div>
 
-          <div className="grid grid-cols-3 gap-4 pt-4 border-t border-[#e8eef7] dark:border-[#23305e]">
+          <div className="grid grid-cols-3 gap-4 pt-4 border-t border-[#e8eef7] dark:border-[#243360]">
             <div>
               <p className="text-xs text-[#64748b] dark:text-[#94a3b8]">Correct</p>
               <p className="font-display font-bold text-xl text-emerald-700 dark:text-emerald-400 tabular-nums">
@@ -178,7 +178,7 @@ export function ResultsPage({ result, uiLang, theme, onTryAgain, onNewQuiz }: Re
             </div>
             <div>
               <p className="text-xs text-[#64748b] dark:text-[#94a3b8]">Time Taken</p>
-              <p className="font-display font-bold text-xl text-[#111936] dark:text-white tabular-nums">
+              <p className="font-display font-bold text-xl text-[#0f172a] dark:text-white tabular-nums">
                 {formattedTime}
               </p>
             </div>
@@ -188,7 +188,7 @@ export function ResultsPage({ result, uiLang, theme, onTryAgain, onNewQuiz }: Re
             <button
               type="button"
               onClick={handleDownloadPdf}
-              className="inline-flex items-center gap-2 px-5 py-2.5 rounded-lg bg-[#1a237e] hover:bg-[#111859] dark:bg-[#ffd600] dark:hover:bg-[#f0c800] text-white dark:text-[#0b1024] font-semibold text-sm transition-colors cursor-pointer whitespace-nowrap"
+              className="inline-flex items-center gap-2 px-5 py-2.5 rounded-lg bg-[#172554] hover:bg-[#0f1b3d] dark:bg-[#e5b81c] dark:hover:bg-[#cfa310] text-white dark:text-[#090e1f] font-semibold text-sm transition-colors cursor-pointer whitespace-nowrap"
             >
               <Download className="w-4 h-4" />
               <span>{t.downloadPdf}</span>
@@ -196,7 +196,7 @@ export function ResultsPage({ result, uiLang, theme, onTryAgain, onNewQuiz }: Re
             <button
               type="button"
               onClick={onTryAgain}
-              className="inline-flex items-center gap-2 px-4 py-2.5 rounded-lg border border-[#cbd5e1] dark:border-[#2f417c] text-[#1a237e] dark:text-[#e3f2fd] hover:bg-[#e3f2fd] dark:hover:bg-[#1a254d] font-semibold text-sm transition-colors cursor-pointer whitespace-nowrap"
+              className="inline-flex items-center gap-2 px-4 py-2.5 rounded-lg border border-[#cbd5e1] dark:border-[#2f417c] text-[#172554] dark:text-[#eef3fb] hover:bg-[#eef3fb] dark:hover:bg-[#1a254d] font-semibold text-sm transition-colors cursor-pointer whitespace-nowrap"
             >
               <RotateCcw className="w-4 h-4" />
               <span>{t.tryAgain}</span>
@@ -204,7 +204,7 @@ export function ResultsPage({ result, uiLang, theme, onTryAgain, onNewQuiz }: Re
             <button
               type="button"
               onClick={onNewQuiz}
-              className="inline-flex items-center gap-2 px-4 py-2.5 rounded-lg text-[#334155] dark:text-[#cbd5e1] hover:text-[#1a237e] dark:hover:text-[#ffd600] font-semibold text-sm cursor-pointer whitespace-nowrap"
+              className="inline-flex items-center gap-2 px-4 py-2.5 rounded-lg text-[#334155] dark:text-[#cbd5e1] hover:text-[#172554] dark:hover:text-[#e5b81c] font-semibold text-sm cursor-pointer whitespace-nowrap"
             >
               <Plus className="w-4 h-4" />
               <span>{t.newQuiz}</span>
@@ -213,8 +213,8 @@ export function ResultsPage({ result, uiLang, theme, onTryAgain, onNewQuiz }: Re
         </div>
 
         {/* Chart.js card */}
-        <div className="md:col-span-5 rounded-2xl bg-white dark:bg-[#131b38] border border-[#dce4f2] dark:border-[#23305e] p-6 flex flex-col justify-between">
-          <h2 className="font-display font-semibold text-sm text-[#111936] dark:text-white mb-4">
+        <div className="md:col-span-5 rounded-2xl bg-white dark:bg-[#111834] border border-[#d5dfee] dark:border-[#243360] p-6 flex flex-col justify-between">
+          <h2 className="font-display font-semibold text-sm text-[#0f172a] dark:text-white mb-4">
             Performance Breakdown
           </h2>
           <div className="relative h-56 w-full">
@@ -225,7 +225,7 @@ export function ResultsPage({ result, uiLang, theme, onTryAgain, onNewQuiz }: Re
 
       {/* Detailed Answer Review */}
       <section className="space-y-4">
-        <h2 className="font-display font-bold text-xl text-[#111936] dark:text-white">
+        <h2 className="font-display font-bold text-xl text-[#0f172a] dark:text-white">
           Detailed Answer Review
         </h2>
         <div className="space-y-4">
@@ -235,10 +235,10 @@ export function ResultsPage({ result, uiLang, theme, onTryAgain, onNewQuiz }: Re
             return (
               <div
                 key={q.id}
-                className="rounded-xl bg-white dark:bg-[#131b38] border border-[#dce4f2] dark:border-[#23305e] p-5 sm:p-6 space-y-3"
+                className="rounded-xl bg-white dark:bg-[#111834] border border-[#d5dfee] dark:border-[#243360] p-5 sm:p-6 space-y-3"
               >
                 <div className="flex items-start justify-between gap-4">
-                  <h3 className="font-display font-semibold text-base text-[#111936] dark:text-white leading-snug">
+                  <h3 className="font-display font-semibold text-base text-[#0f172a] dark:text-white leading-snug">
                     {idx + 1}. {q.question}
                   </h3>
                   <span
@@ -267,7 +267,7 @@ export function ResultsPage({ result, uiLang, theme, onTryAgain, onNewQuiz }: Re
                 </div>
 
                 <p className="text-xs sm:text-sm text-[#475569] dark:text-[#94a3b8] pt-2 border-t border-[#eef2f7] dark:border-[#1f2c56] leading-relaxed">
-                  <strong className="text-[#111936] dark:text-[#e2e8f0]">Explanation: </strong>
+                  <strong className="text-[#0f172a] dark:text-[#e2e8f0]">Explanation: </strong>
                   {q.explanation}
                 </p>
               </div>

@@ -6,19 +6,32 @@
   --font-sans: "Plus Jakarta Sans", "Noto Sans Devanagari", sans-serif;
   --font-mono: "JetBrains Mono", ui-monospace, monospace;
 
-  --color-gorkha-navy: #1a237e;
-  --color-gorkha-navy-deep: #111859;
-  --color-gorkha-navy-light: #2c3899;
-  --color-gorkha-sky: #e3f2fd;
-  --color-gorkha-sky-deep: #bbdefb;
-  --color-gorkha-gold: #ffd600;
-  --color-gorkha-gold-dark: #c7a500;
+  /* 60-30-10 Complementary Color Theory Palette: Royal Indigo + Warm Ochre Gold */
+  --color-gorkha-navy: #172554;
+  --color-gorkha-navy-deep: #0f1b3d;
+  --color-gorkha-navy-light: #1e3a8a;
+  --color-gorkha-sky: #eef3fb;
+  --color-gorkha-sky-deep: #d5e1f5;
+  --color-gorkha-gold: #e5b81c;
+  --color-gorkha-gold-dark: #9a6d00;
 }
 
 @layer base {
   html {
     scroll-behavior: smooth;
     font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  body {
+    background-color: #f8fafc;
+    color: #0f172a;
+  }
+
+  .dark body {
+    background-color: #090e1f;
+    color: #f1f5f9;
   }
 
   h1, h2, h3, h4, .font-display {

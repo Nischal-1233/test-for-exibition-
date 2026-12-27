@@ -20,17 +20,27 @@ import {
   deleteHistoryItem,
   loadHistory,
   loadLeaderboard,
+  loadMusicVolume,
+  loadSfxEnabled,
   loadTheme,
   loadUiLanguage,
+  saveMusicVolume,
   saveResultToHistory,
+  saveSfxEnabled,
   saveTheme,
   saveUiLanguage,
 } from './utils/storage';
-import { ambientMusic } from './utils/audio';
+import {
+  ambientMusic,
+  playClickSfx,
+  playScrollSfx,
+  setSfxEnabled as applySfxEnabled,
+} from './utils/audio';
 import { Navbar } from './components/Navbar';
 import { Footer } from './components/Footer';
 import { QrModal } from './components/QrModal';
 import { GuidedTourModal } from './components/GuidedTourModal';
+import { AudioSettingsModal } from './components/AudioSettingsModal';
 import { HomePage } from './pages/HomePage';
 import { GeneratorPage } from './pages/GeneratorPage';
 import { QuizPage } from './pages/QuizPage';
@@ -59,9 +69,14 @@ export default function App() {
   const [uiLang, setUiLang] = useState<UiLanguage>(() => loadUiLanguage());
   const [nepalTime, setNepalTime] = useState<string>(() => formatNepalTime());
   const [musicPlaying, setMusicPlaying] = useState(false);
+  const [sfxEnabled, setSfxEnabled] = useState<boolean>(() => loadSfxEnabled());
+  const [musicVolume, setMusicVolume] = useState<number>(() => loadMusicVolume());
+  const [trackName, setTrackName] = useState<string>(() => ambientMusic.getTrackName());
+  const [hasCustomTrack, setHasCustomTrack] = useState(false);
 
   const [qrOpen, setQrOpen] = useState(false);
   const [tourOpen, setTourOpen] = useState(false);
+  const [audioModalOpen, setAudioModalOpen] = useState(false);
   const [isGenerating, setIsGenerating] = useState(false);
 
   const [activeSession, setActiveSession] = useState<ActiveQuizSession | null>(null);
@@ -84,6 +99,49 @@ export default function App() {
   useEffect(() => {
     saveUiLanguage(uiLang);
   }, [uiLang]);
+
+  // Sync SFX setting with audio engine and localStorage
+  useEffect(() => {
+    applySfxEnabled(sfxEnabled);
+    saveSfxEnabled(sfxEnabled);
+  }, [sfxEnabled]);
+
+  // Sync music volume with audio engine and localStorage
+  useEffect(() => {
+    ambientMusic.setVolume(musicVolume);
+    saveMusicVolume(musicVolume);
+  }, [musicVolume]);
+
+  // Global tactile click SFX & gentle throttled scroll tick SFX
+  useEffect(() => {
+    let lastScrollY = window.scrollY;
+
+    const handleGlobalClick = (e: MouseEvent) => {
+      const target = e.target as HTMLElement | null;
+      if (!target) return;
+      const interactive = target.closest(
+        'button, a, [role="button"], select, input[type="radio"], input[type="checkbox"]'
+      );
+      if (interactive) {
+        playClickSfx();
+      }
+    };
+
+    const handleGlobalScroll = () => {
+      const currentY = window.scrollY;
+      if (Math.abs(currentY - lastScrollY) >= 260) {
+        lastScrollY = currentY;
+        playScrollSfx();
+      }
+    };
+
+    document.addEventListener('click', handleGlobalClick, true);
+    window.addEventListener('scroll', handleGlobalScroll, { passive: true });
+    return () => {
+      document.removeEventListener('click', handleGlobalClick, true);
+      window.removeEventListener('scroll', handleGlobalScroll);
+    };
+  }, []);
 
   // Live Nepal Standard Time (NPT +5:45) clock
   useEffect(() => {
@@ -109,6 +167,30 @@ export default function App() {
       ambientMusic.start();
       setMusicPlaying(true);
     }
+  };
+
+  const handleToggleSfx = () => {
+    setSfxEnabled((prev) => {
+      const next = !prev;
+      applySfxEnabled(next);
+      if (next) {
+        playClickSfx();
+      }
+      return next;
+    });
+  };
+
+  const handleSelectCustomMusicFile = (file: File) => {
+    const nextName = ambientMusic.setCustomTrack(file);
+    setTrackName(nextName);
+    setHasCustomTrack(true);
+    setMusicPlaying(true);
+  };
+
+  const handleResetMusicTrack = () => {
+    const nextName = ambientMusic.setCustomTrack(null);
+    setTrackName(nextName);
+    setHasCustomTrack(false);
   };
 
   const handleGenerateQuiz = async (config: QuizConfig, forceOffline = false) => {
@@ -194,7 +276,7 @@ export default function App() {
   };
 
   return (
-    <div className="min-h-screen flex flex-col bg-[#f6f8fc] text-[#111936] dark:bg-[#0b1024] dark:text-[#eef2ff] transition-colors duration-200">
+    <div className="min-h-screen flex flex-col bg-[#f8fafc] text-[#0f172a] dark:bg-[#090e1f] dark:text-[#f1f5f9] transition-colors duration-200">
       <Navbar
         currentPage={currentPage}
         onNavigate={navigate}
@@ -212,6 +294,9 @@ export default function App() {
             nepalTime={nepalTime}
             musicPlaying={musicPlaying}
             onToggleMusic={handleToggleMusic}
+            sfxEnabled={sfxEnabled}
+            onToggleSfx={handleToggleSfx}
+            onOpenAudioSettings={() => setAudioModalOpen(true)}
             onOpenQr={() => setQrOpen(true)}
             onNavigate={navigate}
             onOpenDemoTour={() => setTourOpen(true)}
@@ -281,6 +366,7 @@ export default function App() {
         nepalTime={nepalTime}
         onNavigate={navigate}
         onOpenQr={() => setQrOpen(true)}
+        onOpenAudioSettings={() => setAudioModalOpen(true)}
       />
 
       <QrModal open={qrOpen} onClose={() => setQrOpen(false)} />
@@ -288,6 +374,21 @@ export default function App() {
         open={tourOpen}
         onClose={() => setTourOpen(false)}
         onStartDemo={handleStartDemoFromTour}
+      />
+      <AudioSettingsModal
+        open={audioModalOpen}
+        onClose={() => setAudioModalOpen(false)}
+        sfxEnabled={sfxEnabled}
+        onToggleSfx={handleToggleSfx}
+        onTestSfx={playClickSfx}
+        musicPlaying={musicPlaying}
+        onToggleMusic={handleToggleMusic}
+        musicVolume={musicVolume}
+        onChangeVolume={setMusicVolume}
+        trackName={trackName}
+        hasCustomTrack={hasCustomTrack}
+        onSelectCustomFile={handleSelectCustomMusicFile}
+        onResetTrack={handleResetMusicTrack}
       />
     </div>
   );

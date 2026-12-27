@@ -21,62 +21,209 @@ export function stopSpeaking(): void {
 }
 
 /**
- * Gentle procedural ambient background music loop using Web Audio API
- * (zero external audio URLs so it always works offline at the exhibition).
+ * Lightweight UI Sound Effects (button clicks & gentle throttled scroll ticks)
+ * using Web Audio API — zero external dependencies, instant offline playback.
+ */
+let sfxEnabled = true;
+let sfxCtx: AudioContext | null = null;
+let lastScrollSfxAt = 0;
+
+function getAudioContextCtor(): typeof AudioContext | null {
+  if (typeof window === 'undefined') return null;
+  return (
+    window.AudioContext ||
+    (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext ||
+    null
+  );
+}
+
+function getSfxContext(): AudioContext | null {
+  const Ctor = getAudioContextCtor();
+  if (!Ctor) return null;
+  if (!sfxCtx || sfxCtx.state === 'closed') {
+    sfxCtx = new Ctor();
+  }
+  if (sfxCtx.state === 'suspended') {
+    sfxCtx.resume().catch(() => undefined);
+  }
+  return sfxCtx;
+}
+
+export function isSfxEnabled(): boolean {
+  return sfxEnabled;
+}
+
+export function setSfxEnabled(enabled: boolean): void {
+  sfxEnabled = enabled;
+}
+
+export function playClickSfx(): void {
+  if (!sfxEnabled) return;
+  const ctx = getSfxContext();
+  if (!ctx) return;
+
+  const now = ctx.currentTime;
+  const osc = ctx.createOscillator();
+  const gain = ctx.createGain();
+
+  osc.type = 'triangle';
+  osc.frequency.setValueAtTime(620, now);
+  osc.frequency.exponentialRampToValueAtTime(240, now + 0.045);
+
+  gain.gain.setValueAtTime(0.0001, now);
+  gain.gain.exponentialRampToValueAtTime(0.065, now + 0.006);
+  gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.055);
+
+  osc.connect(gain);
+  gain.connect(ctx.destination);
+
+  osc.start(now);
+  osc.stop(now + 0.06);
+}
+
+export function playScrollSfx(): void {
+  if (!sfxEnabled) return;
+  const nowMs = Date.now();
+  if (nowMs - lastScrollSfxAt < 180) return;
+  lastScrollSfxAt = nowMs;
+
+  const ctx = getSfxContext();
+  if (!ctx) return;
+
+  const now = ctx.currentTime;
+  const osc = ctx.createOscillator();
+  const gain = ctx.createGain();
+
+  osc.type = 'sine';
+  osc.frequency.setValueAtTime(340, now);
+  osc.frequency.exponentialRampToValueAtTime(480, now + 0.032);
+
+  gain.gain.setValueAtTime(0.0001, now);
+  gain.gain.exponentialRampToValueAtTime(0.018, now + 0.005);
+  gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.038);
+
+  osc.connect(gain);
+  gain.connect(ctx.destination);
+
+  osc.start(now);
+  osc.stop(now + 0.042);
+}
+
+const DEFAULT_MUSIC_URL =
+  '/assets/aistudio/_Magic_by_Medasin_magic_medasi_1798346991239__1__a81b43e9.mp4';
+const DEFAULT_TRACK_NAME = 'Magic — Medasin (Loop)';
+
+/**
+ * Background music controller playing the user's provided MP4 audio track
+ * ("Magic — Medasin") in a seamless loop with zero visible video element.
+ * Also supports replacing the track at runtime with any custom audio/video file.
  */
 class AmbientMusicPlayer {
-  private ctx: AudioContext | null = null;
-  private intervalId: number | null = null;
+  private mediaEl: HTMLVideoElement | null = null;
+  private customObjectUrl: string | null = null;
+  private customTrackName: string | null = null;
   private playing = false;
-  private noteIndex = 0;
+  private volume = 0.45;
 
-  // Soft pentatonic chord progression frequencies (C major pentatonic)
-  private readonly notes = [261.63, 293.66, 329.63, 392.0, 440.0, 392.0, 329.63, 293.66];
+  private ensureMediaElement(): HTMLVideoElement | null {
+    if (typeof window === 'undefined') return null;
+    if (!this.mediaEl) {
+      // Using a detached <video> element ensures reliable AAC/MP4 audio playback
+      // across desktop and mobile browsers (including iOS Safari) with no visual video.
+      const el = document.createElement('video');
+      el.loop = true;
+      el.preload = 'auto';
+      el.playsInline = true;
+      el.muted = false;
+      el.volume = this.volume;
+      el.src = this.customObjectUrl || DEFAULT_MUSIC_URL;
+      this.mediaEl = el;
+    }
+    return this.mediaEl;
+  }
+
+  public setVolume(value: number): void {
+    this.volume = Math.min(1, Math.max(0, value));
+    if (this.mediaEl) {
+      this.mediaEl.volume = this.volume;
+    }
+  }
+
+  public getVolume(): number {
+    return this.volume;
+  }
+
+  public getTrackName(): string {
+    return this.customTrackName || DEFAULT_TRACK_NAME;
+  }
+
+  public hasCustomTrack(): boolean {
+    return Boolean(this.customObjectUrl);
+  }
+
+  public isPlaying(): boolean {
+    return this.playing;
+  }
+
+  public setCustomTrack(file: File | null): string {
+    const wasPlaying = this.playing;
+    this.stop();
+
+    if (this.customObjectUrl) {
+      URL.revokeObjectURL(this.customObjectUrl);
+      this.customObjectUrl = null;
+    }
+
+    const el = this.ensureMediaElement();
+
+    if (!file) {
+      this.customTrackName = null;
+      if (el) {
+        el.src = DEFAULT_MUSIC_URL;
+        el.currentTime = 0;
+        el.load();
+      }
+      if (wasPlaying) {
+        this.start();
+      }
+      return this.getTrackName();
+    }
+
+    this.customObjectUrl = URL.createObjectURL(file);
+    this.customTrackName = file.name.replace(/\.[^/.]+$/, '');
+
+    if (el) {
+      el.src = this.customObjectUrl;
+      el.volume = this.volume;
+      el.currentTime = 0;
+      el.load();
+    }
+
+    this.start();
+    return this.getTrackName();
+  }
 
   public start(): void {
     if (this.playing || typeof window === 'undefined') return;
-    const AudioCtx = window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
-    if (!AudioCtx) return;
+    const el = this.ensureMediaElement();
+    if (!el) return;
 
-    this.ctx = new AudioCtx();
-    if (this.ctx.state === 'suspended') {
-      this.ctx.resume().catch(() => undefined);
-    }
+    el.loop = true;
+    el.volume = this.volume;
     this.playing = true;
-    this.playNote();
-    this.intervalId = window.setInterval(() => this.playNote(), 1800);
-  }
 
-  private playNote(): void {
-    if (!this.ctx || !this.playing) return;
-    const now = this.ctx.currentTime;
-    const osc = this.ctx.createOscillator();
-    const gain = this.ctx.createGain();
-
-    osc.type = 'sine';
-    osc.frequency.setValueAtTime(this.notes[this.noteIndex % this.notes.length], now);
-    this.noteIndex += 1;
-
-    gain.gain.setValueAtTime(0.0001, now);
-    gain.gain.exponentialRampToValueAtTime(0.032, now + 0.35);
-    gain.gain.exponentialRampToValueAtTime(0.0001, now + 1.65);
-
-    osc.connect(gain);
-    gain.connect(this.ctx.destination);
-
-    osc.start(now);
-    osc.stop(now + 1.7);
+    const playPromise = el.play();
+    if (playPromise && typeof playPromise.catch === 'function') {
+      playPromise.catch(() => {
+        this.playing = false;
+      });
+    }
   }
 
   public stop(): void {
     this.playing = false;
-    if (this.intervalId !== null) {
-      clearInterval(this.intervalId);
-      this.intervalId = null;
-    }
-    if (this.ctx) {
-      this.ctx.close().catch(() => undefined);
-      this.ctx = null;
+    if (this.mediaEl) {
+      this.mediaEl.pause();
     }
   }
 }

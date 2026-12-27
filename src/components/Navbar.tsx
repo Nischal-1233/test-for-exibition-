@@ -39,21 +39,21 @@ export function Navbar({
   };
 
   return (
-    <header className="sticky top-0 z-40 border-b border-[#dce4f2] dark:border-[#23305e] bg-white/95 dark:bg-[#0b1024]/95 backdrop-blur-sm">
+    <header className="sticky top-0 z-40 border-b border-[#d5dfee] dark:border-[#243360] bg-white/95 dark:bg-[#090e1f]/95 backdrop-blur-sm">
       <div className="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-8">
         {/* Zone 1: Brand mark (single-line wordmark) */}
         <button
           type="button"
           onClick={() => handleLinkClick('home')}
-          className="flex items-center gap-2.5 text-left whitespace-nowrap shrink-0 cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[#1a237e] dark:focus-visible:ring-[#ffd600] rounded-md"
+          className="flex items-center gap-2.5 text-left whitespace-nowrap shrink-0 cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[#172554] dark:focus-visible:ring-[#e5b81c] rounded-md"
         >
           <img
             src={SCHOOL_LOGO_URL}
             alt="Gorkha Model Secondary School Emblem"
             referrerPolicy="no-referrer"
-            className="w-10 h-10 rounded-full object-contain p-0.5 border border-[#dce4f2] dark:border-[#ffd600]/60 bg-white shrink-0"
+            className="w-10 h-10 rounded-full object-contain p-0.5 border border-[#d5dfee] dark:border-[#e5b81c]/60 bg-white shrink-0"
           />
-          <span className="font-display font-bold text-lg tracking-tight text-[#1a237e] dark:text-white whitespace-nowrap shrink-0">
+          <span className="font-display font-bold text-lg tracking-tight text-[#172554] dark:text-white whitespace-nowrap shrink-0">
             {t.brand}
           </span>
         </button>
@@ -72,10 +72,10 @@ export function Navbar({
                 key={link.id}
                 type="button"
                 onClick={() => handleLinkClick(link.id)}
-                className={`py-1 whitespace-nowrap shrink-0 transition-colors cursor-pointer border-b-2 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#1a237e] dark:focus-visible:ring-[#ffd600] rounded-sm ${
+                className={`py-1 whitespace-nowrap shrink-0 transition-colors cursor-pointer border-b-2 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#172554] dark:focus-visible:ring-[#e5b81c] rounded-sm ${
                   active
-                    ? 'text-[#1a237e] dark:text-[#ffd600] border-[#1a237e] dark:border-[#ffd600] font-semibold'
-                    : 'text-[#475569] dark:text-[#cbd5e1] border-transparent hover:text-[#1a237e] dark:hover:text-white'
+                    ? 'text-[#172554] dark:text-[#e5b81c] border-[#172554] dark:border-[#e5b81c] font-semibold'
+                    : 'text-[#475569] dark:text-[#cbd5e1] border-transparent hover:text-[#172554] dark:hover:text-white'
                 }`}
               >
                 {link.label}
@@ -91,7 +91,7 @@ export function Navbar({
             onClick={onToggleTheme}
             aria-label={theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'}
             title={theme === 'dark' ? 'Light mode' : 'Dark mode'}
-            className="w-9 h-9 inline-flex items-center justify-center rounded-lg border border-[#dce4f2] dark:border-[#23305e] text-[#1a237e] dark:text-[#ffd600] hover:bg-[#e3f2fd] dark:hover:bg-[#192347] transition-colors cursor-pointer shrink-0 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#1a237e] dark:focus-visible:ring-[#ffd600]"
+            className="w-9 h-9 inline-flex items-center justify-center rounded-lg border border-[#d5dfee] dark:border-[#243360] text-[#172554] dark:text-[#e5b81c] hover:bg-[#eef3fb] dark:hover:bg-[#172245] transition-colors cursor-pointer shrink-0 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#172554] dark:focus-visible:ring-[#e5b81c]"
           >
             {theme === 'dark' ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />}
           </button>
@@ -99,7 +99,7 @@ export function Navbar({
           <button
             type="button"
             onClick={() => handleLinkClick('generator')}
-            className="hidden sm:inline-flex items-center justify-center px-4 py-2 text-sm font-semibold rounded-lg bg-[#1a237e] hover:bg-[#111859] dark:bg-[#ffd600] dark:hover:bg-[#f0c800] text-white dark:text-[#0b1024] transition-colors whitespace-nowrap shrink-0 cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-[#1a237e] dark:focus-visible:ring-[#ffd600]"
+            className="hidden sm:inline-flex items-center justify-center px-4 py-2 text-sm font-semibold rounded-lg bg-[#172554] hover:bg-[#0f1b3d] dark:bg-[#e5b81c] dark:hover:bg-[#cfa310] text-white dark:text-[#090e1f] transition-colors whitespace-nowrap shrink-0 cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-[#172554] dark:focus-visible:ring-[#e5b81c]"
           >
             {t.ctaGenerate}
           </button>
@@ -108,7 +108,7 @@ export function Navbar({
             type="button"
             onClick={() => setMobileOpen((prev) => !prev)}
             aria-label="Toggle menu"
-            className="md:hidden w-9 h-9 inline-flex items-center justify-center rounded-lg border border-[#dce4f2] dark:border-[#23305e] text-[#1a237e] dark:text-white cursor-pointer"
+            className="md:hidden w-9 h-9 inline-flex items-center justify-center rounded-lg border border-[#d5dfee] dark:border-[#243360] text-[#172554] dark:text-white cursor-pointer"
           >
             {mobileOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
           </button>
@@ -117,7 +117,7 @@ export function Navbar({
 
       {/* Mobile navigation drawer */}
       {mobileOpen && (
-        <div className="md:hidden border-t border-[#dce4f2] dark:border-[#23305e] bg-white dark:bg-[#0f1630] px-4 py-4 space-y-2">
+        <div className="md:hidden border-t border-[#d5dfee] dark:border-[#243360] bg-white dark:bg-[#0f1630] px-4 py-4 space-y-2">
           {links.map((link) => {
             const active = currentPage === link.id;
             return (
@@ -127,7 +127,7 @@ export function Navbar({
                 onClick={() => handleLinkClick(link.id)}
                 className={`w-full text-left px-3 py-2.5 rounded-lg text-sm font-medium transition-colors cursor-pointer ${
                   active
-                    ? 'bg-[#e3f2fd] dark:bg-[#1d2a55] text-[#1a237e] dark:text-[#ffd600] font-semibold'
+                    ? 'bg-[#eef3fb] dark:bg-[#1a2750] text-[#172554] dark:text-[#e5b81c] font-semibold'
                     : 'text-[#334155] dark:text-[#cbd5e1] hover:bg-[#f1f5f9] dark:hover:bg-[#162044]'
                 }`}
               >
@@ -135,18 +135,18 @@ export function Navbar({
               </button>
             );
           })}
-          <div className="pt-2 flex items-center gap-2 border-t border-[#dce4f2] dark:border-[#23305e]">
+          <div className="pt-2 flex items-center gap-2 border-t border-[#d5dfee] dark:border-[#243360]">
             <button
               type="button"
               onClick={onToggleLang}
-              className="flex-1 py-2.5 text-sm font-semibold rounded-lg border border-[#dce4f2] dark:border-[#23305e] text-[#1a237e] dark:text-[#e3f2fd] cursor-pointer"
+              className="flex-1 py-2.5 text-sm font-semibold rounded-lg border border-[#d5dfee] dark:border-[#243360] text-[#172554] dark:text-[#eef3fb] cursor-pointer"
             >
               {uiLang === 'en' ? 'भाषा: नेपाली' : 'Language: English'}
             </button>
             <button
               type="button"
               onClick={() => handleLinkClick('generator')}
-              className="flex-1 py-2.5 text-sm font-semibold rounded-lg bg-[#1a237e] dark:bg-[#ffd600] text-white dark:text-[#0b1024] cursor-pointer"
+              className="flex-1 py-2.5 text-sm font-semibold rounded-lg bg-[#172554] dark:bg-[#e5b81c] text-white dark:text-[#090e1f] cursor-pointer"
             >
               {t.ctaGenerate}
             </button>
