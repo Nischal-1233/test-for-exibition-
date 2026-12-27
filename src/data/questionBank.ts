@@ -1,96 +1,193 @@
 import rawBank from './question-bank.json';
 import { QuizConfig, QuizQuestion } from '../types/quiz';
+import { getOfflineBankTotals, getQuestionsForClassSubject } from './massiveQuestionEngine';
 
-// Offline curated question bank for reliable exhibition demos (62+ questions)
+// Curated hand-written core (63 bilingual questions)
 export const QUESTION_BANK: QuizQuestion[] = rawBank as QuizQuestion[];
 
+const SEEN_STORAGE_KEY = 'gmss_seen_questions_v1';
+
+function shuffleArray<T>(items: T[]): T[] {
+  const arr = [...items];
+  for (let i = arr.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [arr[i], arr[j]] = [arr[j], arr[i]];
+  }
+  return arr;
+}
+
+function loadSeenMap(): Record<string, string[]> {
+  try {
+    const raw = localStorage.getItem(SEEN_STORAGE_KEY);
+    if (!raw) return {};
+    const parsed = JSON.parse(raw);
+    return parsed && typeof parsed === 'object' ? parsed : {};
+  } catch {
+    return {};
+  }
+}
+
+function saveSeenMap(map: Record<string, string[]>): void {
+  try {
+    localStorage.setItem(SEEN_STORAGE_KEY, JSON.stringify(map));
+  } catch {
+    // Ignore storage quota errors
+  }
+}
+
+export function getSeenCountForCategory(classLevel: number, subject: string): number {
+  const key = subject === 'General Knowledge (GK)' ? 'gk' : `c${classLevel}::${subject}`;
+  return (loadSeenMap()[key] || []).length;
+}
+
+export function resetSeenQuestions(categoryKey?: string): void {
+  if (!categoryKey) {
+    try {
+      localStorage.removeItem(SEEN_STORAGE_KEY);
+    } catch {
+      // Ignore
+    }
+    return;
+  }
+  const map = loadSeenMap();
+  delete map[categoryKey];
+  saveSeenMap(map);
+}
+
 /**
- * Selects the best matching questions from the local question bank when
- * running offline, in Demo Mode, or as a graceful fallback if the AI call fails.
+ * Selects unique, randomized offline questions from our 12,400+ offline library:
+ * - 1,081+ verified GK questions
+ * - 105 unique questions per Class (1–12) × per Subject
+ * - 63 curated bilingual core questions
+ * Tracks served question IDs in localStorage so quizzes never repeat the same set.
  */
 export function selectOfflineQuestions(config: QuizConfig): QuizQuestion[] {
+  const isGk = config.subject === 'General Knowledge (GK)';
   const normalizedTopic = config.topic.trim().toLowerCase();
   const normalizedSubject = config.subject.trim().toLowerCase();
+  const categoryKey = isGk ? 'gk' : `c${config.classLevel}::${config.subject}`;
 
-  // Score every question so the most relevant items appear first
-  const scored = QUESTION_BANK.map((q) => {
-    let score = 0;
+  // Combine curated core matching items + massive class/subject or GK bank
+  const massivePool = getQuestionsForClassSubject(config.classLevel, config.subject);
+  const curatedMatches = isGk
+    ? []
+    : QUESTION_BANK.filter(
+        (q) =>
+          q.subject?.toLowerCase() === normalizedSubject ||
+          (normalizedTopic &&
+            normalizedTopic !== 'mixed topics' &&
+            normalizedTopic !== 'general' &&
+            q.topic?.toLowerCase().includes(normalizedTopic))
+      );
 
-    if (q.subject?.toLowerCase() === normalizedSubject) score += 50;
-    if (normalizedTopic && q.topic?.toLowerCase().includes(normalizedTopic)) score += 45;
-    if (normalizedTopic && q.question.toLowerCase().includes(normalizedTopic)) score += 25;
-    if (q.difficulty === config.difficulty) score += 15;
-
-    if (config.questionType === 'Mixed' || q.type === config.questionType) {
-      score += 20;
-    }
-
-    if (config.language === 'Both') {
-      score += 8;
-    } else if (q.language === config.language) {
-      score += 18;
-    }
-
-    if (q.classRange) {
-      const [minC, maxC] = q.classRange;
-      if (config.classLevel >= minC && config.classLevel <= maxC) {
-        score += 12;
-      }
-    }
-
-    // Small deterministic tiebreaker mixed with slight randomness for variety
-    return { q, score };
-  });
-
-  // Sort strictly by relevance score descending
-  scored.sort((a, b) => b.score - a.score);
-
-  const selected: QuizQuestion[] = [];
-  const usedIds = new Set<string>();
-
-  for (const item of scored) {
-    if (selected.length >= config.numQuestions) break;
-    if (usedIds.has(item.q.id)) continue;
-
-    // If user requested a strict question type, prefer matching types first
-    if (config.questionType !== 'Mixed' && item.q.type !== config.questionType) {
-      continue;
-    }
-
-    usedIds.add(item.q.id);
-    selected.push(item.q);
+  // Deduplicate by exact question text so zero duplicate prompts appear
+  const seenText = new Set<string>();
+  const combined: QuizQuestion[] = [];
+  for (const q of [...curatedMatches, ...massivePool]) {
+    const key = q.question.trim().toLowerCase();
+    if (seenText.has(key)) continue;
+    seenText.add(key);
+    combined.push(q);
   }
 
-  // Top up if the strict type filter didn't have enough questions
-  if (selected.length < config.numQuestions) {
-    for (const item of scored) {
-      if (selected.length >= config.numQuestions) break;
-      if (usedIds.has(item.q.id)) continue;
-      usedIds.add(item.q.id);
-      selected.push(item.q);
-    }
+  // Load previously seen IDs for this category
+  const seenMap = loadSeenMap();
+  let seenSet = new Set<string>(seenMap[categoryKey] || []);
+
+  // Filter by requested type first (unless Mixed)
+  let typeFiltered =
+    config.questionType === 'Mixed'
+      ? combined
+      : combined.filter((q) => q.type === config.questionType);
+
+  if (typeFiltered.length < config.numQuestions) {
+    typeFiltered = combined;
   }
 
-  return selected.map((q, idx) => ({
+  // Soft filter by topic if user typed a specific matching sub-topic (e.g. "Photosynthesis", "Nepal Districts")
+  const hasSpecificTopic =
+    normalizedTopic &&
+    !['general', 'mixed topics', 'all topics', 'gk', 'general knowledge', 'quiz'].includes(
+      normalizedTopic
+    );
+  const topicMatches = hasSpecificTopic
+    ? typeFiltered.filter(
+        (q) =>
+          q.topic?.toLowerCase().includes(normalizedTopic) ||
+          q.question.toLowerCase().includes(normalizedTopic)
+      )
+    : [];
+
+  const candidateBase = topicMatches.length >= config.numQuestions ? topicMatches : typeFiltered;
+
+  // Prefer difficulty match when pool is large enough
+  const diffMatches = candidateBase.filter((q) => q.difficulty === config.difficulty);
+  const workingPool = diffMatches.length >= config.numQuestions ? diffMatches : candidateBase;
+
+  // Split into unseen vs previously seen (resetting automatically if fewer than needed remain)
+  let unseen = shuffleArray(workingPool.filter((q) => !seenSet.has(q.id)));
+  if (unseen.length < config.numQuestions) {
+    // Also grab unseen from broader candidateBase before resetting seen memory
+    const extraUnseen = shuffleArray(
+      candidateBase.filter((q) => !seenSet.has(q.id) && !unseen.some((u) => u.id === q.id))
+    );
+    unseen = [...unseen, ...extraUnseen];
+  }
+
+  if (unseen.length < config.numQuestions) {
+    // All questions in this category have been seen — reset cleanly for a fresh shuffled cycle!
+    seenSet = new Set<string>();
+    unseen = shuffleArray(workingPool);
+  }
+
+  const chosen = unseen.slice(0, config.numQuestions);
+
+  // Record served IDs in localStorage so the next quiz gets brand-new questions
+  for (const q of chosen) {
+    seenSet.add(q.id);
+  }
+  seenMap[categoryKey] = Array.from(seenSet).slice(-1200);
+  saveSeenMap(seenMap);
+
+  // Shuffle MCQ option order freshly every run too
+  return chosen.map((q, idx) => ({
     ...q,
-    id: `${q.id}-${idx + 1}`,
+    id: `${q.id}-r${Date.now().toString(36).slice(-4)}-${idx + 1}`,
+    options:
+      q.type === 'MCQ' && Array.isArray(q.options) && q.options.length > 0
+        ? shuffleArray(q.options)
+        : q.options,
   }));
 }
 
 /**
- * Built-in Exhibition Demo Mode quiz: Class 8 Science - Photosynthesis, 5 Easy MCQs
+ * Class- & subject-selectable Exhibition Demo Mode configuration.
  */
-export function getDemoQuizConfig(): QuizConfig {
+export function getDemoQuizConfig(
+  classLevel = 8,
+  subject = 'Science',
+  numQuestions = 5
+): QuizConfig {
+  const topic =
+    subject === 'General Knowledge (GK)'
+      ? 'Nepal & World GK'
+      : subject === 'Science' && classLevel === 8
+      ? 'Photosynthesis'
+      : 'Mixed Topics';
+
   return {
     studentName: 'Exhibition Visitor',
-    classLevel: 8,
-    subject: 'Science',
-    topic: 'Photosynthesis',
-    numQuestions: 5,
-    difficulty: 'Easy',
-    questionType: 'MCQ',
+    classLevel,
+    subject,
+    topic,
+    numQuestions,
+    difficulty: classLevel <= 4 ? 'Easy' : classLevel <= 8 ? 'Medium' : 'Hard',
+    questionType: 'Mixed',
     language: 'English',
     enableTimer: true,
     timerSeconds: 30,
+    preferredSource: 'offline',
   };
 }
+
+export { getOfflineBankTotals };

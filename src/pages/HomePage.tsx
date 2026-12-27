@@ -11,9 +11,11 @@ import {
   Volume2,
   VolumeX,
 } from 'lucide-react';
+import { useMemo } from 'react';
 import { PageRoute, UiLanguage } from '../types/quiz';
 import { TRANSLATIONS } from '../i18n/translations';
 import { NepalFlag } from '../components/NepalFlag';
+import { getOfflineBankTotals } from '../data/questionBank';
 
 const HERO_CAMPUS_URL = '/assets/aistudio/image_024a8eb4.png';
 
@@ -26,6 +28,7 @@ interface HomePageProps {
   onOpenQr: () => void;
   onNavigate: (page: PageRoute) => void;
   onOpenDemoTour: () => void;
+  onStartGkQuiz: () => void;
 }
 
 export function HomePage({
@@ -37,8 +40,10 @@ export function HomePage({
   onOpenQr,
   onNavigate,
   onOpenDemoTour,
+  onStartGkQuiz,
 }: HomePageProps) {
   const t = TRANSLATIONS[uiLang];
+  const totals = useMemo(() => getOfflineBankTotals(), []);
 
   const features = [
     {
@@ -72,10 +77,6 @@ export function HomePage({
       desc: 'Switch both the website interface and quiz questions seamlessly between English and Nepali.',
     },
   ];
-
-  const scrollToHowItWorks = () => {
-    document.getElementById('how-it-works')?.scrollIntoView({ behavior: 'smooth' });
-  };
 
   return (
     <div className="space-y-20 animate-fade-up">
@@ -151,10 +152,11 @@ export function HomePage({
 
               <button
                 type="button"
-                onClick={scrollToHowItWorks}
-                className="inline-flex items-center gap-2 px-5 py-3 rounded-lg border border-[#cbd5e1] dark:border-[#33447c] text-[#1a237e] dark:text-[#e3f2fd] hover:bg-[#e3f2fd] dark:hover:bg-[#162044] font-semibold text-sm transition-colors cursor-pointer whitespace-nowrap"
+                onClick={onStartGkQuiz}
+                className="inline-flex items-center gap-2 px-5 py-3 rounded-lg bg-[#ffd600] hover:bg-[#f0c800] text-[#0b1024] font-semibold text-sm transition-colors cursor-pointer whitespace-nowrap"
               >
-                <span>{t.ctaHowItWorks}</span>
+                <Globe className="w-4 h-4" />
+                <span>{totals.gkCount.toLocaleString()}+ GK Quiz</span>
               </button>
 
               <button
@@ -205,21 +207,21 @@ export function HomePage({
             <div className="pt-3 grid grid-cols-3 gap-6 max-w-lg">
               <div>
                 <p className="font-display font-bold text-2xl text-[#1a237e] dark:text-[#ffd600] tabular-nums">
-                  1–12
-                </p>
-                <p className="text-xs text-[#64748b] dark:text-[#94a3b8] mt-0.5">Classes Supported</p>
-              </div>
-              <div>
-                <p className="font-display font-bold text-2xl text-[#1a237e] dark:text-[#ffd600] tabular-nums">
-                  11
-                </p>
-                <p className="text-xs text-[#64748b] dark:text-[#94a3b8] mt-0.5">School Subjects</p>
-              </div>
-              <div>
-                <p className="font-display font-bold text-2xl text-[#1a237e] dark:text-[#ffd600] tabular-nums">
-                  62+
+                  {totals.totalOfflineQuestions.toLocaleString()}+
                 </p>
                 <p className="text-xs text-[#64748b] dark:text-[#94a3b8] mt-0.5">Offline Questions</p>
+              </div>
+              <div>
+                <p className="font-display font-bold text-2xl text-[#1a237e] dark:text-[#ffd600] tabular-nums">
+                  {totals.gkCount.toLocaleString()}+
+                </p>
+                <p className="text-xs text-[#64748b] dark:text-[#94a3b8] mt-0.5">GK Questions</p>
+              </div>
+              <div>
+                <p className="font-display font-bold text-2xl text-[#1a237e] dark:text-[#ffd600] tabular-nums">
+                  {totals.perClassSubject}+
+                </p>
+                <p className="text-xs text-[#64748b] dark:text-[#94a3b8] mt-0.5">Per Class / Subject</p>
               </div>
             </div>
           </div>
@@ -301,7 +303,7 @@ export function HomePage({
               Visiting our exhibition stall?
             </h2>
             <p className="text-sm sm:text-base text-[#e3f2fd] leading-relaxed">
-              Launch Demo Mode to test a pre-loaded Class 8 Science quiz on Photosynthesis immediately—no typing required.
+              Launch Demo Mode to pick any class (1–12) and subject—or start our {totals.gkCount.toLocaleString()}+ General Knowledge challenge immediately offline.
             </p>
           </div>
           <div className="flex flex-wrap items-center gap-3 shrink-0">
@@ -315,10 +317,10 @@ export function HomePage({
             </button>
             <button
               type="button"
-              onClick={() => onNavigate('generator')}
+              onClick={onStartGkQuiz}
               className="inline-flex items-center gap-2 px-5 py-3 rounded-lg border border-white/30 hover:bg-white/10 text-white font-semibold text-sm transition-colors cursor-pointer whitespace-nowrap"
             >
-              <span>{t.ctaGenerate}</span>
+              <span>Start GK Quiz</span>
             </button>
           </div>
         </div>

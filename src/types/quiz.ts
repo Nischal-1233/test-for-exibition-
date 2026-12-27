@@ -29,6 +29,7 @@ export interface QuizConfig {
   language: QuizLanguage;
   enableTimer: boolean;
   timerSeconds: number;
+  preferredSource?: 'offline' | 'ai';
 }
 
 export interface ActiveQuizSession {
@@ -74,6 +75,7 @@ export interface LeaderboardEntry {
 
 export const SUBJECTS_BY_CLASS = (classLevel: number): string[] => {
   const core = [
+    'General Knowledge (GK)',
     'English',
     'Nepali',
     'Mathematics',

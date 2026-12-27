@@ -120,9 +120,17 @@ export default function App() {
     navigate('quiz');
   };
 
-  const handleStartDemoFromTour = () => {
+  const handleStartDemoFromTour = (
+    classLevel: number,
+    subject: string,
+    numQuestions: number
+  ) => {
     setTourOpen(false);
-    handleGenerateQuiz(getDemoQuizConfig(), true);
+    handleGenerateQuiz(getDemoQuizConfig(classLevel, subject, numQuestions), true);
+  };
+
+  const handleStartGkQuiz = () => {
+    handleGenerateQuiz(getDemoQuizConfig(8, 'General Knowledge (GK)', 10), true);
   };
 
   const handleSubmitQuiz = (answers: Record<string, string>, elapsedSeconds: number) => {
@@ -207,6 +215,7 @@ export default function App() {
             onOpenQr={() => setQrOpen(true)}
             onNavigate={navigate}
             onOpenDemoTour={() => setTourOpen(true)}
+            onStartGkQuiz={handleStartGkQuiz}
           />
         )}
 

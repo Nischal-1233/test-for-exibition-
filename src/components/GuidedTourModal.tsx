@@ -1,30 +1,26 @@
+import { useEffect, useState } from 'react';
 import { ArrowRight, X } from 'lucide-react';
+import { SUBJECTS_BY_CLASS } from '../types/quiz';
 
 interface GuidedTourModalProps {
   open: boolean;
   onClose: () => void;
-  onStartDemo: () => void;
+  onStartDemo: (classLevel: number, subject: string, numQuestions: number) => void;
 }
 
-const STEPS = [
-  {
-    step: '01',
-    title: 'Pre-filled Class 8 Science Quiz',
-    body: 'Demo Mode loads Photosynthesis (5 Easy Multiple-Choice Questions) from our curated offline question bank so it responds instantly.',
-  },
-  {
-    step: '02',
-    title: 'Interactive Tools Inside the Quiz',
-    body: 'Try the countdown timer, question navigator sidebar, Read Aloud button (Web Speech API), and printable worksheet view.',
-  },
-  {
-    step: '03',
-    title: 'Instant Analytics & PDF Export',
-    body: 'Submit to view your animated score, Chart.js performance breakdown, answer explanations, confetti celebration, and downloadable PDF report.',
-  },
-];
-
 export function GuidedTourModal({ open, onClose, onStartDemo }: GuidedTourModalProps) {
+  const [classLevel, setClassLevel] = useState(8);
+  const [subject, setSubject] = useState('Science');
+  const [numQuestions, setNumQuestions] = useState(5);
+
+  const availableSubjects = SUBJECTS_BY_CLASS(classLevel);
+
+  useEffect(() => {
+    if (!availableSubjects.includes(subject)) {
+      setSubject(availableSubjects[0]);
+    }
+  }, [classLevel, availableSubjects, subject]);
+
   if (!open) return null;
 
   return (
@@ -42,16 +38,19 @@ export function GuidedTourModal({ open, onClose, onStartDemo }: GuidedTourModalP
         <div className="flex items-start justify-between gap-4">
           <div>
             <p className="text-xs font-semibold text-[#1a237e] dark:text-[#ffd600]">
-              Exhibition Walkthrough
+              Instant Offline Demo Mode
             </p>
             <h3 id="tour-modal-title" className="font-display font-bold text-xl text-[#111936] dark:text-white mt-1">
-              Welcome to Demo Mode
+              Choose Class & Subject
             </h3>
+            <p className="text-sm text-[#475569] dark:text-[#cbd5e1] mt-1">
+              Pick any class from 1 to 12. Every run serves a fresh, randomized set of unseen offline questions.
+            </p>
           </div>
           <button
             type="button"
             onClick={onClose}
-            aria-label="Close walkthrough"
+            aria-label="Close demo launcher"
             className="w-8 h-8 rounded-lg inline-flex items-center justify-center text-[#475569] dark:text-[#cbd5e1] hover:bg-[#e3f2fd] dark:hover:bg-[#1e2a54] cursor-pointer"
           >
             <X className="w-4 h-4" />
@@ -59,24 +58,74 @@ export function GuidedTourModal({ open, onClose, onStartDemo }: GuidedTourModalP
         </div>
 
         <div className="space-y-4">
-          {STEPS.map((item) => (
-            <div key={item.step} className="flex items-start gap-4 pb-4 border-b border-[#e8eef7] dark:border-[#23305e] last:border-b-0 last:pb-0">
-              <span className="font-mono text-sm font-semibold text-[#1a237e] dark:text-[#ffd600] tabular-nums shrink-0 mt-0.5">
-                {item.step}
-              </span>
-              <div>
-                <h4 className="font-display font-semibold text-sm text-[#111936] dark:text-white">
-                  {item.title}
-                </h4>
-                <p className="text-sm text-[#475569] dark:text-[#cbd5e1] mt-1 leading-relaxed">
-                  {item.body}
-                </p>
-              </div>
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div className="space-y-1.5">
+              <label htmlFor="demo-class" className="block text-xs font-semibold text-[#111936] dark:text-white">
+                Select Class
+              </label>
+              <select
+                id="demo-class"
+                value={classLevel}
+                onChange={(e) => setClassLevel(Number(e.target.value))}
+                className="w-full px-3 py-2.5 text-sm rounded-lg border border-[#cbd5e1] dark:border-[#2f417c] bg-[#f8fafc] dark:bg-[#0d132b] text-[#111936] dark:text-white focus:outline-none focus:ring-2 focus:ring-[#1a237e] dark:focus:ring-[#ffd600]"
+              >
+                {Array.from({ length: 12 }, (_, i) => i + 1).map((cls) => (
+                  <option key={cls} value={cls}>
+                    Class {cls}
+                  </option>
+                ))}
+              </select>
             </div>
-          ))}
+
+            <div className="space-y-1.5">
+              <label htmlFor="demo-subject" className="block text-xs font-semibold text-[#111936] dark:text-white">
+                Select Subject
+              </label>
+              <select
+                id="demo-subject"
+                value={subject}
+                onChange={(e) => setSubject(e.target.value)}
+                className="w-full px-3 py-2.5 text-sm rounded-lg border border-[#cbd5e1] dark:border-[#2f417c] bg-[#f8fafc] dark:bg-[#0d132b] text-[#111936] dark:text-white focus:outline-none focus:ring-2 focus:ring-[#1a237e] dark:focus:ring-[#ffd600]"
+              >
+                {availableSubjects.map((subj) => (
+                  <option key={subj} value={subj}>
+                    {subj}
+                  </option>
+                ))}
+              </select>
+            </div>
+          </div>
+
+          <div className="space-y-1.5">
+            <span className="block text-xs font-semibold text-[#111936] dark:text-white">
+              Number of Questions
+            </span>
+            <div className="grid grid-cols-3 gap-2">
+              {[5, 10, 15].map((cnt) => (
+                <button
+                  key={cnt}
+                  type="button"
+                  onClick={() => setNumQuestions(cnt)}
+                  className={`py-2 text-sm font-semibold rounded-lg border transition-colors tabular-nums cursor-pointer ${
+                    numQuestions === cnt
+                      ? 'bg-[#1a237e] border-[#1a237e] text-white dark:bg-[#ffd600] dark:border-[#ffd600] dark:text-[#0b1024]'
+                      : 'border-[#cbd5e1] dark:border-[#2f417c] text-[#334155] dark:text-[#e2e8f0] hover:bg-[#e3f2fd] dark:hover:bg-[#1b2750]'
+                  }`}
+                >
+                  {cnt} Qs
+                </button>
+              ))}
+            </div>
+          </div>
+
+          <p className="text-xs text-[#64748b] dark:text-[#94a3b8] pt-1">
+            {subject === 'General Knowledge (GK)'
+              ? 'Pulls randomly from 1,079 unique verified offline Nepal & World GK questions.'
+              : `Pulls randomly from 105 unique offline Class ${classLevel} ${subject} questions.`}
+          </p>
         </div>
 
-        <div className="flex items-center justify-end gap-3 pt-2">
+        <div className="flex items-center justify-end gap-3 pt-2 border-t border-[#e8eef7] dark:border-[#23305e]">
           <button
             type="button"
             onClick={onClose}
@@ -86,7 +135,7 @@ export function GuidedTourModal({ open, onClose, onStartDemo }: GuidedTourModalP
           </button>
           <button
             type="button"
-            onClick={onStartDemo}
+            onClick={() => onStartDemo(classLevel, subject, numQuestions)}
             className="inline-flex items-center gap-2 px-5 py-2.5 text-sm font-semibold rounded-lg bg-[#1a237e] hover:bg-[#111859] dark:bg-[#ffd600] dark:hover:bg-[#f0c800] text-white dark:text-[#0b1024] transition-colors cursor-pointer"
           >
             <span>Start Demo Quiz</span>

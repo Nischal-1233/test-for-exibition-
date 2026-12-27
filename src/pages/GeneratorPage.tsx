@@ -1,5 +1,5 @@
-import { FormEvent, useEffect, useState } from 'react';
-import { Loader2, Play, Sparkles } from 'lucide-react';
+import { FormEvent, useEffect, useMemo, useState } from 'react';
+import { Database, Loader2, Play, RotateCcw, Sparkles } from 'lucide-react';
 import {
   Difficulty,
   QuestionType,
@@ -9,7 +9,12 @@ import {
   UiLanguage,
 } from '../types/quiz';
 import { TRANSLATIONS } from '../i18n/translations';
-import { getDemoQuizConfig } from '../data/questionBank';
+import {
+  getDemoQuizConfig,
+  getOfflineBankTotals,
+  getSeenCountForCategory,
+  resetSeenQuestions,
+} from '../data/questionBank';
 
 interface GeneratorPageProps {
   uiLang: UiLanguage;
@@ -24,12 +29,27 @@ const QUESTION_TYPES: QuestionType[] = ['MCQ', 'True/False', 'Fill in the Blanks
 const LANGUAGES: QuizLanguage[] = ['English', 'Nepali', 'Both'];
 
 const TOPIC_SUGGESTIONS: Record<string, string[]> = {
-  Science: ['Photosynthesis', 'Electricity', 'Cell Biology', 'Solar System'],
-  Mathematics: ['Multiplication', 'Algebra', 'Geometry', 'Quadratic Equations'],
-  English: ['English Grammar', 'Parts of Speech', 'Tenses', 'Voice Change'],
-  Nepali: ['Nepali Grammar', 'नेपाल परिचय', 'नेपाली साहित्य'],
-  'Social Studies': ['History of Nepal', 'Geography of Nepal', 'Civics'],
-  'Computer Science': ['Web Technology', 'Number Systems', 'Artificial Intelligence'],
+  'General Knowledge (GK)': [
+    'Nepal Districts',
+    'World Capitals',
+    'World Currencies',
+    'Chemistry GK',
+    'Inventions',
+    'Mountains',
+    'Books & Authors',
+    'Tech & Computing GK',
+  ],
+  Science: ['Photosynthesis', 'Chemistry', 'Physics', 'Electricity', 'Biology'],
+  Mathematics: ['Addition', 'Multiplication', 'Algebra', 'Geometry', 'Statistics'],
+  'Optional Math': ['Trigonometry', 'Matrices', 'Coordinate Geometry', 'Vectors'],
+  English: ['Vocabulary', 'English Grammar', 'Verb Tenses'],
+  Nepali: ['Nepali Grammar', 'नेपाली व्याकरण र साहित्य', 'नेपाल परिचय'],
+  'Social Studies': ['Geography of Nepal', 'World Geography', 'World Organizations', 'Mountains & Landforms'],
+  'Computer Science': ['Computer Basics', 'Number Systems', 'Web Technology', 'Data Structures'],
+  'Health & Population': ['Nutrition', 'Balanced Diet', 'Personal Health', 'Human Body'],
+  'Moral Science': ['Good Character', 'Ethics & Behavior'],
+  Economics: ['Macroeconomics', 'Microeconomics', 'Inflation', 'Production & Cost'],
+  Accountancy: ['Classification of Accounts', 'Accounting Equation', 'Depreciation', 'Final Accounts'],
 };
 
 export function GeneratorPage({
@@ -39,19 +59,24 @@ export function GeneratorPage({
   initialConfig,
 }: GeneratorPageProps) {
   const t = TRANSLATIONS[uiLang];
+  const totals = useMemo(() => getOfflineBankTotals(), []);
 
   const [studentName, setStudentName] = useState(initialConfig?.studentName || '');
   const [classLevel, setClassLevel] = useState(initialConfig?.classLevel || 8);
-  const [subject, setSubject] = useState(initialConfig?.subject || 'Science');
-  const [topic, setTopic] = useState(initialConfig?.topic || 'Photosynthesis');
-  const [numQuestions, setNumQuestions] = useState(initialConfig?.numQuestions || 5);
-  const [difficulty, setDifficulty] = useState<Difficulty>(initialConfig?.difficulty || 'Easy');
+  const [subject, setSubject] = useState(initialConfig?.subject || 'General Knowledge (GK)');
+  const [topic, setTopic] = useState(initialConfig?.topic || 'Mixed Topics');
+  const [numQuestions, setNumQuestions] = useState(initialConfig?.numQuestions || 10);
+  const [difficulty, setDifficulty] = useState<Difficulty>(initialConfig?.difficulty || 'Medium');
   const [questionType, setQuestionType] = useState<QuestionType>(
-    initialConfig?.questionType || 'MCQ'
+    initialConfig?.questionType || 'Mixed'
   );
   const [language, setLanguage] = useState<QuizLanguage>(initialConfig?.language || 'English');
+  const [preferredSource, setPreferredSource] = useState<'offline' | 'ai'>(
+    initialConfig?.preferredSource || 'offline'
+  );
   const [enableTimer, setEnableTimer] = useState(initialConfig?.enableTimer ?? true);
   const [timerSeconds, setTimerSeconds] = useState(initialConfig?.timerSeconds || 30);
+  const [seenTick, setSeenTick] = useState(0);
   const [formError, setFormError] = useState('');
 
   const availableSubjects = SUBJECTS_BY_CLASS(classLevel);
@@ -62,40 +87,57 @@ export function GeneratorPage({
     }
   }, [classLevel, availableSubjects, subject]);
 
+  const seenCount = useMemo(
+    () => getSeenCountForCategory(classLevel, subject),
+    [classLevel, subject, seenTick]
+  );
+
+  const poolTotal =
+    subject === 'General Knowledge (GK)' ? totals.gkCount : totals.perClassSubject;
+
   const handleSubmit = (e: FormEvent) => {
     e.preventDefault();
-    if (!topic.trim()) {
-      setFormError('Please enter a topic (for example, Photosynthesis or Algebra).');
+    const cleanedTopic = topic.trim() || 'Mixed Topics';
+    if (preferredSource === 'ai' && !topic.trim()) {
+      setFormError('Please enter a topic for Live AI generation.');
       return;
     }
     setFormError('');
-    onGenerate({
-      studentName: studentName.trim() || 'Student',
-      classLevel,
-      subject,
-      topic: topic.trim(),
-      numQuestions,
-      difficulty,
-      questionType,
-      language,
-      enableTimer,
-      timerSeconds,
-    });
+    onGenerate(
+      {
+        studentName: studentName.trim() || 'Student',
+        classLevel,
+        subject,
+        topic: cleanedTopic,
+        numQuestions,
+        difficulty,
+        questionType,
+        language,
+        enableTimer,
+        timerSeconds,
+        preferredSource,
+      },
+      preferredSource === 'offline'
+    );
   };
 
   const handleQuickDemo = () => {
-    const demo = getDemoQuizConfig();
+    const demo = getDemoQuizConfig(classLevel, subject, 5);
     setStudentName(demo.studentName);
-    setClassLevel(demo.classLevel);
-    setSubject(demo.subject);
     setTopic(demo.topic);
     setNumQuestions(demo.numQuestions);
     setDifficulty(demo.difficulty);
     setQuestionType(demo.questionType);
     setLanguage(demo.language);
-    setEnableTimer(demo.enableTimer);
-    setTimerSeconds(demo.timerSeconds);
+    setPreferredSource('offline');
     onGenerate(demo, true);
+  };
+
+  const handleResetSeen = () => {
+    const categoryKey =
+      subject === 'General Knowledge (GK)' ? 'gk' : `c${classLevel}::${subject}`;
+    resetSeenQuestions(categoryKey);
+    setSeenTick((v) => v + 1);
   };
 
   if (isGenerating) {
@@ -106,7 +148,7 @@ export function GeneratorPage({
         </div>
         <div className="space-y-2">
           <h2 className="font-display font-bold text-2xl text-[#111936] dark:text-white">
-            {t.generatingMsg}
+            {preferredSource === 'ai' ? t.generatingMsg : 'Preparing unique quiz set...'}
           </h2>
           <p className="text-sm text-[#475569] dark:text-[#cbd5e1]">{t.generatingSub}</p>
         </div>
@@ -124,12 +166,14 @@ export function GeneratorPage({
       <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 border-b border-[#dce4f2] dark:border-[#23305e] pb-6">
         <div>
           <p className="text-xs font-semibold text-[#1a237e] dark:text-[#ffd600]">
-            {t.schoolFull}
+            {totals.totalOfflineQuestions.toLocaleString()}+ Unique Offline Questions · {totals.gkCount.toLocaleString()} GK
           </p>
           <h1 className="font-display font-bold text-2xl sm:text-3xl text-[#111936] dark:text-white mt-1">
             {t.genHeading}
           </h1>
-          <p className="text-sm text-[#475569] dark:text-[#cbd5e1] mt-1">{t.genSub}</p>
+          <p className="text-sm text-[#475569] dark:text-[#cbd5e1] mt-1">
+            Choose any class and subject for a fresh, non-repeating quiz immediately offline—or switch to Live AI anytime.
+          </p>
         </div>
         <button
           type="button"
@@ -137,7 +181,7 @@ export function GeneratorPage({
           className="inline-flex items-center gap-2 px-4 py-2.5 rounded-lg bg-[#ffd600] hover:bg-[#f0c800] text-[#0b1024] font-semibold text-sm transition-colors cursor-pointer whitespace-nowrap shrink-0"
         >
           <Play className="w-4 h-4" />
-          <span>{t.ctaDemoMode}</span>
+          <span>Quick 5Q Demo</span>
         </button>
       </div>
 
@@ -145,7 +189,59 @@ export function GeneratorPage({
         onSubmit={handleSubmit}
         className="rounded-2xl bg-white dark:bg-[#131b38] border border-[#dce4f2] dark:border-[#23305e] p-6 sm:p-8 space-y-7"
       >
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
+        {/* Source mode toggle */}
+        <div className="space-y-2.5">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <span className="text-sm font-semibold text-[#111936] dark:text-white">
+              Question Source
+            </span>
+            {preferredSource === 'offline' && (
+              <div className="flex items-center gap-2 text-xs text-[#475569] dark:text-[#94a3b8]">
+                <span className="tabular-nums">
+                  {seenCount}/{poolTotal} seen in this pool
+                </span>
+                {seenCount > 0 && (
+                  <button
+                    type="button"
+                    onClick={handleResetSeen}
+                    className="inline-flex items-center gap-1 font-semibold text-[#1a237e] dark:text-[#ffd600] hover:underline cursor-pointer"
+                  >
+                    <RotateCcw className="w-3 h-3" />
+                    Reset
+                  </button>
+                )}
+              </div>
+            )}
+          </div>
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+            <button
+              type="button"
+              onClick={() => setPreferredSource('offline')}
+              className={`flex items-center justify-center gap-2 py-2.5 px-4 text-sm font-semibold rounded-lg border transition-colors cursor-pointer ${
+                preferredSource === 'offline'
+                  ? 'bg-[#1a237e] border-[#1a237e] text-white dark:bg-[#ffd600] dark:border-[#ffd600] dark:text-[#0b1024]'
+                  : 'border-[#cbd5e1] dark:border-[#2f417c] text-[#334155] dark:text-[#e2e8f0] hover:bg-[#e3f2fd] dark:hover:bg-[#1b2750]'
+              }`}
+            >
+              <Database className="w-4 h-4" />
+              <span>Offline Bank (Instant · {totals.totalOfflineQuestions.toLocaleString()}+ Qs)</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => setPreferredSource('ai')}
+              className={`flex items-center justify-center gap-2 py-2.5 px-4 text-sm font-semibold rounded-lg border transition-colors cursor-pointer ${
+                preferredSource === 'ai'
+                  ? 'bg-[#1a237e] border-[#1a237e] text-white dark:bg-[#ffd600] dark:border-[#ffd600] dark:text-[#0b1024]'
+                  : 'border-[#cbd5e1] dark:border-[#2f417c] text-[#334155] dark:text-[#e2e8f0] hover:bg-[#e3f2fd] dark:hover:bg-[#1b2750]'
+              }`}
+            >
+              <Sparkles className="w-4 h-4" />
+              <span>Live AI (Custom Topic)</span>
+            </button>
+          </div>
+        </div>
+
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-6 pt-2 border-t border-[#e8eef7] dark:border-[#23305e]">
           {/* Student name */}
           <div className="space-y-2">
             <label htmlFor="student-name" className="block text-sm font-semibold text-[#111936] dark:text-white">
@@ -188,12 +284,17 @@ export function GeneratorPage({
             <select
               id="subject-select"
               value={subject}
-              onChange={(e) => setSubject(e.target.value)}
+              onChange={(e) => {
+                setSubject(e.target.value);
+                setTopic('Mixed Topics');
+              }}
               className="w-full px-3.5 py-2.5 text-sm rounded-lg border border-[#cbd5e1] dark:border-[#2f417c] bg-[#f8fafc] dark:bg-[#0d132b] text-[#111936] dark:text-white focus:outline-none focus:ring-2 focus:ring-[#1a237e] dark:focus:ring-[#ffd600]"
             >
               {availableSubjects.map((subj) => (
                 <option key={subj} value={subj}>
-                  {subj}
+                  {subj === 'General Knowledge (GK)'
+                    ? `General Knowledge (GK) — ${totals.gkCount.toLocaleString()}+ Qs`
+                    : `${subj} (${totals.perClassSubject}+ Qs)`}
                 </option>
               ))}
             </select>
@@ -202,7 +303,7 @@ export function GeneratorPage({
           {/* Topic input */}
           <div className="space-y-2">
             <label htmlFor="topic-input" className="block text-sm font-semibold text-[#111936] dark:text-white">
-              {t.topicLabel}
+              {t.topicLabel} <span className="font-normal text-xs text-[#64748b] dark:text-[#94a3b8]">(optional for offline)</span>
             </label>
             <input
               id="topic-input"
@@ -218,6 +319,13 @@ export function GeneratorPage({
             {suggestions.length > 0 && (
               <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-[#475569] dark:text-[#94a3b8]">
                 <span>Try:</span>
+                <button
+                  type="button"
+                  onClick={() => setTopic('Mixed Topics')}
+                  className="font-medium text-[#1a237e] dark:text-[#90caf9] hover:underline cursor-pointer"
+                >
+                  All Mixed
+                </button>
                 {suggestions.map((item) => (
                   <button
                     key={item}
@@ -378,8 +486,10 @@ export function GeneratorPage({
             type="submit"
             className="flex-1 inline-flex items-center justify-center gap-2 px-6 py-3.5 rounded-xl bg-[#1a237e] hover:bg-[#111859] dark:bg-[#ffd600] dark:hover:bg-[#f0c800] text-white dark:text-[#0b1024] font-display font-bold text-base transition-colors cursor-pointer"
           >
-            <Sparkles className="w-4 h-4" />
-            <span>{t.generateBtn}</span>
+            {preferredSource === 'offline' ? <Database className="w-4 h-4" /> : <Sparkles className="w-4 h-4" />}
+            <span>
+              {preferredSource === 'offline' ? 'Start Unique Offline Quiz' : t.generateBtn}
+            </span>
           </button>
         </div>
       </form>

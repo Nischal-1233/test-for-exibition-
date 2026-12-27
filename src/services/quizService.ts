@@ -2,24 +2,29 @@ import { ActiveQuizSession, QuizConfig } from '../types/quiz';
 import { selectOfflineQuestions } from '../data/questionBank';
 
 /**
- * Generates a quiz via the server-side Gemini AI API endpoint.
- * Gracefully falls back to the 60+ question local bank if offline or if AI fails.
+ * Generates a quiz instantly from our 12,400+ unique offline bank (default)
+ * or calls the server-side Gemini AI endpoint when Live AI mode is selected.
  */
 export async function generateQuiz(
   config: QuizConfig,
   forceOffline = false
 ): Promise<ActiveQuizSession> {
   const sessionId = `quiz-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
+  const useOffline = forceOffline || config.preferredSource !== 'ai';
 
-  if (forceOffline) {
+  if (useOffline) {
     const questions = selectOfflineQuestions(config);
+    const poolLabel =
+      config.subject === 'General Knowledge (GK)'
+        ? '1,000+ offline GK question bank'
+        : `Class ${config.classLevel} ${config.subject} offline bank (100+ unique questions)`;
     return {
       id: sessionId,
       config,
       questions,
       source: 'offline',
       createdAt: new Date().toISOString(),
-      notice: 'Loaded from Gorkha Model offline question bank for instant exhibition demo.',
+      notice: `Fresh unique set loaded instantly from our ${poolLabel}.`,
     };
   }
 
@@ -48,10 +53,10 @@ export async function generateQuiz(
       const errData = await response.json().catch(() => ({}));
       const fallbackNotice =
         errData?.code === 'MISSING_KEY'
-          ? 'Live AI key is not active right now — loaded curated questions from our offline bank instead.'
+          ? 'Live AI key is not active — loaded fresh unique questions from our offline bank instead.'
           : errData?.code === 'TIMEOUT'
-          ? 'AI took longer than expected — loaded matching questions from our offline bank so you can start right away.'
-          : 'Oops! Live AI generation hit a snag — loaded matching questions from our offline bank so you can keep practicing.';
+          ? 'AI took longer than expected — loaded fresh unique questions from our offline bank right away.'
+          : 'Live AI is unavailable right now — loaded fresh unique questions from our offline bank.';
       const questions = selectOfflineQuestions(config);
       return {
         id: sessionId,
@@ -86,8 +91,8 @@ export async function generateQuiz(
       source: 'offline',
       createdAt: new Date().toISOString(),
       notice: isTimeout
-        ? 'AI took too long to respond — loaded matching questions from our offline bank right away.'
-        : 'Oops! Something went wrong connecting to the server. Using our offline question bank instead.',
+        ? 'AI took too long to respond — loaded fresh unique questions from our offline bank right away.'
+        : 'Could not reach live AI — loaded fresh unique questions from our offline bank.',
     };
   }
 }
